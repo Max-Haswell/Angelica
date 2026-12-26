@@ -141,13 +141,13 @@ public class PBRAtlasTexture extends AutoClosableAbstractTexture {
 	}
 
 	public void cycleAnimationFrames() {
-		final com.gtnewhorizons.angelica.utils.AnimationMode mode = ClientProxy.effectiveAnimationMode();
+		final AnimationMode mode = ClientProxy.effectiveAnimationMode();
 		bind();
-		int updated = mode == com.gtnewhorizons.angelica.utils.AnimationMode.NONE ? 0 : alwaysAnimatedSprites.size();
+		int updated = mode == AnimationMode.NONE ? 0 : alwaysAnimatedSprites.size();
 		for (int i = 0; i < animatedSprites.size(); i++) {
 			if (animatedSprites.get(i).angelica$tickAnimation(mode)) updated++;
 		}
-		if (mode != com.gtnewhorizons.angelica.utils.AnimationMode.NONE) {
+		if (mode != AnimationMode.NONE) {
 			for (int i = 0; i < alwaysAnimatedSprites.size(); i++) {
 				alwaysAnimatedSprites.get(i).updateAnimation();
 			}

@@ -30,7 +30,7 @@ public abstract class MixinTextureMap extends AbstractTexture {
      */
     @Overwrite
     public void updateAnimations() {
-        final com.gtnewhorizons.angelica.utils.AnimationMode mode = ClientProxy.effectiveAnimationMode();
+        final AnimationMode mode = ClientProxy.effectiveAnimationMode();
 
         Minecraft.getMinecraft().mcProfiler.startSection("updateAnimations");
         GLSMTextures.glBindTexture(GL11.GL_TEXTURE_2D, this.getGlTextureId());

@@ -300,8 +300,10 @@ public class SodiumGameOptionPages {
                     .build())
                 .add(textureFilterMode)
                 .add(texelSampling)
-                .add(anisotropicFilteringSlider(vanillaOpts, textureFilterMode::getValue),
-                    SodiumGameOptions.anisotropySupported())
+                // Always list the slider (upstream #964: it used to vanish entirely
+                // on setups where anisotropy detection reported unsupported; visible
+                // but dynamically disabled explains itself better than gone).
+                .add(anisotropicFilteringSlider(vanillaOpts, textureFilterMode::getValue))
                 .add(OptionImpl.createBuilder(int.class, sodiumOpts)
                     .setName(I18n.format("sodium.options.gui_block_supersampling.name"))
                     .setTooltip(I18n.format("sodium.options.gui_block_supersampling.tooltip"))

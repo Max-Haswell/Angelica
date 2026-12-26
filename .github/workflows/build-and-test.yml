@@ -35,9 +35,32 @@ jobs:
       - name: Setup the workspace
         run: ./gradlew --build-cache --info --stacktrace setupCIWorkspace
       - name: Compile the mod
-        run: ./gradlew --build-cache --info --stacktrace assemble
+        run: |
+          if ! ./gradlew --build-cache --info --stacktrace assemble > compile.log 2>&1; then
+            # Surface compiler errors as workflow annotations: raw job logs are
+            # not always reachable for whoever needs to read them.
+            grep -E "\.java:[0-9]+: (error|warning):" compile.log | head -n 60 | while IFS= read -r line; do
+              file=$(echo "$line" | cut -d: -f1)
+              num=$(echo "$line" | cut -d: -f2)
+              msg=$(echo "$line" | cut -d: -f3- | tr -d '\r' | sed 's/%/%%/g; s/\r//g')
+              echo "::error file=${file},line=${num}::${msg}"
+            done
+            grep -E "What went wrong|FAILED|Execution failed" -A 4 compile.log | head -n 80
+            tail -n 40 compile.log
+            exit 1
+          fi
       - name: Run the tests
-        run: xvfb-run --server-args="-screen 0 1366x768x24" ./gradlew --build-cache --info --stacktrace build
+        run: |
+          if ! xvfb-run --server-args="-screen 0 1366x768x24" ./gradlew --build-cache --info --stacktrace build > test.log 2>&1; then
+            grep -E "FAILED|error:|What went wrong|Execution failed|tests completed" -A 3 test.log | head -n 120
+            # HTML/XML reports are uploaded by the next step; also emit the
+            # failing test class/method lines as annotations when present.
+            grep -E "> .* FAILED$" test.log | head -n 40 | while IFS= read -r line; do
+              echo "::error::${line}"
+            done
+            tail -n 40 test.log
+            exit 1
+          fi
       - name: Attach test results
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
