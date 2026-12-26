@@ -256,7 +256,13 @@ public class GLStateManager {
     }
 
     private static boolean isDisplayDrawable(Drawable d) {
-        return d == Display.getDrawable();
+        try {
+            return d == Display.getDrawable();
+        } catch (Throwable ignored) {
+            // LWJGL3's Display.getDrawable() throws UnsupportedOperationException
+            // (see initDrawableGL); fall back to the registered display drawable.
+            return d == drawableGL;
+        }
     }
 
     // Thread Checking - must be early in static init order so isMainThread() works for state initialization
@@ -317,7 +323,23 @@ public class GLStateManager {
      * independent of the contested type.
      */
     public static void initDrawableGL() {
-        drawableGL = Display.getDrawable();
+        Drawable drawable = null;
+        try {
+            drawable = Display.getDrawable();
+        } catch (Throwable ignored) {
+            // LWJGL3's Display.getDrawable() throws UnsupportedOperationException;
+            // fall back to the lwjglx display drawable via DisplayBridge.
+        }
+        if (drawable == null) {
+            try {
+                final Class<?> bridge = Class.forName("com.gtnewhorizons.angelica.gpu.display.DisplayBridge");
+                drawable = (Drawable) bridge.getMethod("displayDrawable").invoke(null);
+            } catch (Throwable ignored) {
+            }
+        }
+        if (drawable != null) {
+            drawableGL = drawable;
+        }
     }
 
     private static final ReentrantLock DRAW_LOCK = new ReentrantLock();
