@@ -311,6 +311,9 @@ public abstract class AngelicaChunkBuilderMeshingTask extends ChunkBuilderTask<C
         } finally {
             if (handoffBuffers != null) scheduler.releaseBuffers(handoffBuffers);
             ((StateAwareTessellator)tessellator).angelica$setCeleritasMeshing(false);
+            // See captureDeferred: never leave the tessellator mid-drawing.
+            tessellator.reset();
+            tessellator.isDrawing = false;
             SmoothBiomeColorCache.clearActiveCache();
             if (Tracy.ENABLED) Tracy.endZone();
             onExitExecute();
@@ -416,6 +419,11 @@ public abstract class AngelicaChunkBuilderMeshingTask extends ChunkBuilderTask<C
         } finally {
             stateTessellator.angelica$setCeleritasMeshing(false);
             tessellator.setTranslation(0, 0, 0);
+            // A block render exception mid-tessellation must not leave the shared
+            // Tessellator.instance in drawing state; the next tessellator user
+            // would crash with "Already tesselating!" (#2363).
+            tessellator.reset();
+            tessellator.isDrawing = false;
             SmoothBiomeColorCache.clearActiveCache();
             RenderPassHelper.resetWorldRenderPass();
             if (Tracy.ENABLED) Tracy.endZone();
