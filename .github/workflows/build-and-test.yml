@@ -36,10 +36,14 @@ jobs:
         run: chmod +x gradlew
       - name: Probe fork GitHub Packages access
         run: |
-          body=$(mktemp)
-          code=$(curl -s -o "$body" -w "%{http_code}" -H "Authorization: Bearer ${{ secrets.GITHUB_TOKEN }}" "https://maven.pkg.github.com/max-haswell/lwjgl3ify/com/github/max-haswell/lwjgl3ify/v25/maven-metadata.xml" || true)
-          snippet=$(head -c 300 "$body" | tr '\n' ' ' | sed 's/%/%%/g')
-          echo "::warning::GH Packages v25 maven-metadata HTTP ${code}: ${snippet}"
+          base="https://maven.pkg.github.com/max-haswell/lwjgl3ify/com/github/max-haswell/lwjgl3ify"
+          auth=(-H "Authorization: Bearer ${{ secrets.GITHUB_TOKEN }}")
+          code=$(curl -s -o /tmp/meta.xml -w "%{http_code}" "${auth[@]}" "$base/maven-metadata.xml" || true)
+          echo "::warning::GH Packages artifact metadata HTTP ${code}: $(head -c 300 /tmp/meta.xml | tr '\n' ' ' | sed 's/%/%%/g')"
+          code=$(curl -s -o /dev/null -w "%{http_code}" "${auth[@]}" "$base/v25/lwjgl3ify-v25.pom" || true)
+          echo "::warning::GH Packages v25 POM HTTP ${code}"
+          code=$(curl -s -I -o /dev/null -w "%{http_code}" "${auth[@]}" "$base/v25/lwjgl3ify-v25-dev.jar" || true)
+          echo "::warning::GH Packages v25 dev jar HTTP ${code}"
       - name: Setup the workspace
         run: |
           if ! ./gradlew --build-cache --info --stacktrace setupCIWorkspace > setup.log 2>&1; then
