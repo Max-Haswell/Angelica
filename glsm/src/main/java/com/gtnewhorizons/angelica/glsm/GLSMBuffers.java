@@ -733,7 +733,7 @@ public final class GLSMBuffers {
     private static boolean supportsIndexedTarget(int target) {
         return RenderSystem.isGLES() || switch (target) {
             case GL43.GL_SHADER_STORAGE_BUFFER -> RenderSystem.supportsSSBO();
-            case GL42.GL_ATOMIC_COUNTER_BUFFER -> GLStateManager.hasOpenGL42() || GLStateManager.hasGLARBShaderAtomicCounters();
+            case GL42.GL_ATOMIC_COUNTER_BUFFER -> GLStateManager.capabilities.OpenGL42 || GLStateManager.capabilities.GL_ARB_shader_atomic_counters;
             default -> true;
         };
     }

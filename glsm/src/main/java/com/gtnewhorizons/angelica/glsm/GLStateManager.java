@@ -231,7 +231,7 @@ public class GLStateManager {
             GLContextState st = drawableContexts.get(drawable);
             if (st == null) {
                 st = newContext();
-                setDrawableSize(st, displayWidth(), displayHeight());
+                setDrawableSize(st, Display.getWidth(), Display.getHeight());
                 applyStencilBitMask(st, primaryContext().stencilBitMask);
                 drawableContexts.put(drawable, st);
                 final GLContextState[] states = Arrays.copyOf(drawableContextStates, drawableContextStates.length + 1);
@@ -256,13 +256,7 @@ public class GLStateManager {
     }
 
     private static boolean isDisplayDrawable(Drawable d) {
-        try {
-            return d == Display.getDrawable();
-        } catch (Throwable ignored) {
-            // LWJGL3's Display.getDrawable() throws UnsupportedOperationException
-            // (see initDrawableGL); fall back to the registered display drawable.
-            return d == drawableGL;
-        }
+        return d == Display.getDrawable();
     }
 
     // Thread Checking - must be early in static init order so isMainThread() works for state initialization
@@ -281,171 +275,6 @@ public class GLStateManager {
     @Getter static GLSMInitConfig initConfig;
 
     public static ContextCapabilities capabilities;
-
-    // Capability probes go through these accessors instead of direct field
-    // reads from other classes: ContextCapabilities is a contested LWJGL
-    // type, and a direct read fails linkage (NoSuchFieldError) whenever the
-    // reading class and GLStateManager disagree on lwjgl remapping. The
-    // boolean descriptors of these methods contain no contested types.
-    public static boolean hasCapabilities() {
-        return capabilities != null;
-    }
-
-    public static boolean hasOpenGL40OrUnknown() {
-        return capabilities == null || capabilities.OpenGL40;
-    }
-
-    public static boolean hasGLARBBufferStorage() {
-        return capabilities != null && capabilities.GL_ARB_buffer_storage;
-    }
-
-    public static boolean hasGLARBClearTexture() {
-        return capabilities != null && capabilities.GL_ARB_clear_texture;
-    }
-
-    public static boolean hasGLARBComputeShader() {
-        return capabilities != null && capabilities.GL_ARB_compute_shader;
-    }
-
-    public static boolean hasGLARBCopyImage() {
-        return capabilities != null && capabilities.GL_ARB_copy_image;
-    }
-
-    public static boolean hasGLARBDebugOutput() {
-        return capabilities != null && capabilities.GL_ARB_debug_output;
-    }
-
-    public static boolean hasGLARBDirectStateAccess() {
-        return capabilities != null && capabilities.GL_ARB_direct_state_access;
-    }
-
-    public static boolean hasGLARBDrawBuffersBlend() {
-        return capabilities != null && capabilities.GL_ARB_draw_buffers_blend;
-    }
-
-    public static boolean hasGLARBGetProgramBinary() {
-        return capabilities != null && capabilities.GL_ARB_get_program_binary;
-    }
-
-    public static boolean hasGLARBMultiDrawIndirect() {
-        return capabilities != null && capabilities.GL_ARB_multi_draw_indirect;
-    }
-
-    public static boolean hasGLARBMultitexture() {
-        return capabilities != null && capabilities.GL_ARB_multitexture;
-    }
-
-    public static boolean hasGLARBSamplerObjects() {
-        return capabilities != null && capabilities.GL_ARB_sampler_objects;
-    }
-
-    public static boolean hasGLARBShaderAtomicCounters() {
-        return capabilities != null && capabilities.GL_ARB_shader_atomic_counters;
-    }
-
-    public static boolean hasGLARBShaderImageLoadStore() {
-        return capabilities != null && capabilities.GL_ARB_shader_image_load_store;
-    }
-
-    public static boolean hasGLARBShaderStorageBufferObject() {
-        return capabilities != null && capabilities.GL_ARB_shader_storage_buffer_object;
-    }
-
-    public static boolean hasGLARBStencilTexturing() {
-        return capabilities != null && capabilities.GL_ARB_stencil_texturing;
-    }
-
-    public static boolean hasGLARBTessellationShader() {
-        return capabilities != null && capabilities.GL_ARB_tessellation_shader;
-    }
-
-    public static boolean hasGLARBTextureCubeMapArray() {
-        return capabilities != null && capabilities.GL_ARB_texture_cube_map_array;
-    }
-
-    public static boolean hasGLARBTextureNonPowerOfTwo() {
-        return capabilities != null && capabilities.GL_ARB_texture_non_power_of_two;
-    }
-
-    public static boolean hasGLARBTextureStorage() {
-        return capabilities != null && capabilities.GL_ARB_texture_storage;
-    }
-
-    public static boolean hasGLEXTDirectStateAccess() {
-        return capabilities != null && capabilities.GL_EXT_direct_state_access;
-    }
-
-    public static boolean hasGLEXTFramebufferObject() {
-        return capabilities != null && capabilities.GL_EXT_framebuffer_object;
-    }
-
-    public static boolean hasGLEXTGpuShader4() {
-        return capabilities != null && capabilities.GL_EXT_gpu_shader4;
-    }
-
-    public static boolean hasGLEXTShaderImageLoadStore() {
-        return capabilities != null && capabilities.GL_EXT_shader_image_load_store;
-    }
-
-    public static boolean hasGLEXTTextureFilterAnisotropic() {
-        return capabilities != null && capabilities.GL_EXT_texture_filter_anisotropic;
-    }
-
-    public static boolean hasGLEXTTextureLodBias() {
-        return capabilities != null && capabilities.GL_EXT_texture_lod_bias;
-    }
-
-    public static boolean hasOpenGL12() {
-        return capabilities != null && capabilities.OpenGL12;
-    }
-
-    public static boolean hasOpenGL13() {
-        return capabilities != null && capabilities.OpenGL13;
-    }
-
-    public static boolean hasOpenGL14() {
-        return capabilities != null && capabilities.OpenGL14;
-    }
-
-    public static boolean hasOpenGL30() {
-        return capabilities != null && capabilities.OpenGL30;
-    }
-
-    public static boolean hasOpenGL31() {
-        return capabilities != null && capabilities.OpenGL31;
-    }
-
-    public static boolean hasOpenGL32() {
-        return capabilities != null && capabilities.OpenGL32;
-    }
-
-    public static boolean hasOpenGL33() {
-        return capabilities != null && capabilities.OpenGL33;
-    }
-
-    public static boolean hasOpenGL40() {
-        return capabilities != null && capabilities.OpenGL40;
-    }
-
-    public static boolean hasOpenGL41() {
-        return capabilities != null && capabilities.OpenGL41;
-    }
-
-    public static boolean hasOpenGL42() {
-        return capabilities != null && capabilities.OpenGL42;
-    }
-
-    public static boolean hasOpenGL43() {
-        return capabilities != null && capabilities.OpenGL43;
-    }
-
-    public static boolean hasOpenGL44() {
-        return capabilities != null && capabilities.OpenGL44;
-    }
-
-    public static boolean hasOpenGL45() {
-        return capabilities != null && capabilities.OpenGL45;
-    }
 
     // Software stack depths for FFP emulation
     public static final int MAX_ATTRIB_STACK_DEPTH = 32;
@@ -477,66 +306,6 @@ public class GLStateManager {
     @Getter @Setter private static volatile Thread drawableGLHolder = MainThread;
     // Reference to DrawableGL (main display context) - works with both FML and BLS splash
     @Setter private static volatile Drawable drawableGL = null;
-
-    /**
-     * Registers the display Drawable as the main drawable. Called from the
-     * OpenGlHelper mixin, which compiles against lwjgl3ify's stub Display
-     * (getDrawable() returns the lwjglx Drawable type) while this class
-     * compiles against LWJGL3's org.lwjgl.opengl.Drawable; calling the
-     * Lombok setter from the mixin fails linkage at runtime with
-     * NoSuchMethodError. Taking no Drawable parameter here keeps the call
-     * independent of the contested type.
-     */
-    public static void initDrawableGL() {
-        Drawable drawable = null;
-        try {
-            drawable = Display.getDrawable();
-        } catch (Throwable ignored) {
-            // LWJGL3's Display.getDrawable() throws UnsupportedOperationException;
-            // fall back to the lwjglx display drawable via DisplayBridge.
-        }
-        if (drawable == null) {
-            try {
-                final Class<?> bridge = Class.forName("com.gtnewhorizons.angelica.gpu.display.DisplayBridge");
-                drawable = (Drawable) bridge.getMethod("displayDrawable").invoke(null);
-            } catch (Throwable ignored) {
-            }
-        }
-        if (drawable != null) {
-            drawableGL = drawable;
-        }
-    }
-
-    /**
-     * Display size with fallback to the lwjglx display. When the lwjgl3ify
-     * stub wins linkage, LWJGL3's Display.getWidth()/getHeight() throw
-     * UnsupportedOperationException (see initDrawableGL); the lwjglx
-     * Display methods return the real sizes.
-     */
-    private static int displayWidth() {
-        try {
-            return Display.getWidth();
-        } catch (Throwable ignored) {
-            return lwjglxDisplaySize("getWidth");
-        }
-    }
-
-    private static int displayHeight() {
-        try {
-            return Display.getHeight();
-        } catch (Throwable ignored) {
-            return lwjglxDisplaySize("getHeight");
-        }
-    }
-
-    private static int lwjglxDisplaySize(String getter) {
-        try {
-            final Object value = Class.forName("org.lwjglx.opengl.Display").getMethod(getter).invoke(null);
-            return value instanceof Number ? ((Number) value).intValue() : 0;
-        } catch (Throwable ignored) {
-            return 0;
-        }
-    }
 
     private static final ReentrantLock DRAW_LOCK = new ReentrantLock();
 
@@ -665,8 +434,8 @@ public class GLStateManager {
 
     public static void initialize(GLSMInitConfig config) {
         initConfig = config;
-        final int width = config.getDisplayWidth() > 0 ? config.getDisplayWidth() : displayWidth();
-        final int height = config.getDisplayHeight() > 0 ? config.getDisplayHeight() : displayHeight();
+        final int width = config.getDisplayWidth() > 0 ? config.getDisplayWidth() : Display.getWidth();
+        final int height = config.getDisplayHeight() > 0 ? config.getDisplayHeight() : Display.getHeight();
         preInit(width, height);
         init(config.getPostInitCallback());
     }

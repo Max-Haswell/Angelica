@@ -54,7 +54,7 @@ public class DriverCompatabilityCheck {
      * This usually suppresses bad behavior from NVIDIA's "Threaded Optimizations" feature.
      */
     private static void applyNvidiaWorkaround() {
-        if (!GLStateManager.hasGLARBDebugOutput()) {
+        if (!GLStateManager.capabilities.GL_ARB_debug_output) {
             LOGGER.warn("Cannot apply NVIDIA workaround: ARB_debug_output not available");
             return;
         }

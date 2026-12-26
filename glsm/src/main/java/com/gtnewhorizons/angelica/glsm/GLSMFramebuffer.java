@@ -231,7 +231,7 @@ public final class GLSMFramebuffer {
     }
 
     private static boolean backIsSingleDrawBuffer() {
-        return GLStateManager.hasOpenGL40OrUnknown();
+        return GLStateManager.capabilities == null || GLStateManager.capabilities.OpenGL40;
     }
 
     private static boolean validDrawBuffers(int framebuffer, IntBuffer bufs, int single) {

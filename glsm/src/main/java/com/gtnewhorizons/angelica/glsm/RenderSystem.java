@@ -94,15 +94,15 @@ public class RenderSystem {
                 } else if (!GLStateManager.getInitConfig().isDSAEnabled()) {
                     dsaState = new DSAUnsupported();
                     GLStateManager.LOGGER.info("enableDSA is set to false, disabling DSA.");
-                } else if (GLStateManager.hasOpenGL45()) {
-                    dsaState = (Runtime.version().feature() > 8 && GLStateManager.hasGLEXTDirectStateAccess()) ? new DSAEXT() : new DSACore();
+                } else if (GLStateManager.capabilities.OpenGL45) {
+                    dsaState = (Runtime.version().feature() > 8 && GLStateManager.capabilities.GL_EXT_direct_state_access) ? new DSAEXT() : new DSACore();
                     GLStateManager.LOGGER.info("OpenGL 4.5 detected, enabling DSA.");
                 }
 
             } catch (NoSuchFieldError ignored) {
             }
             try {
-                if (dsaState == null && GLStateManager.hasGLARBDirectStateAccess()) {
+                if (dsaState == null && GLStateManager.capabilities.GL_ARB_direct_state_access) {
                     dsaState = new DSAARB();
                     GLStateManager.LOGGER.info("ARB_direct_state_access detected, enabling DSA.");
                 }
@@ -124,24 +124,24 @@ public class RenderSystem {
         }
 
         supportsCompute = supportsCompute();
-        supportsTesselation = GLStateManager.hasGLARBTessellationShader() || GLStateManager.hasOpenGL40();
+        supportsTesselation = GLStateManager.capabilities.GL_ARB_tessellation_shader || GLStateManager.capabilities.OpenGL40;
 
-        supportsImageLoadStore = GLStateManager.hasOpenGL42()
-                || GLStateManager.hasGLARBShaderImageLoadStore()
-                || GLStateManager.hasGLEXTShaderImageLoadStore();
-        supportsSSBO = GLStateManager.hasOpenGL43() || GLStateManager.hasGLARBShaderStorageBufferObject();
-        supportsMultiDrawIndirect = GLStateManager.hasOpenGL43() || GLStateManager.hasGLARBMultiDrawIndirect();
-        supportsBufferStorage = !isGLES && (GLStateManager.hasOpenGL44() || GLStateManager.hasGLARBBufferStorage());
-        supportsClearTexture = GLStateManager.hasOpenGL44() || GLStateManager.hasGLARBClearTexture();
-        supportsStencilTexturing = GLStateManager.hasOpenGL43() || GLStateManager.hasGLARBStencilTexturing();
-        supportsTextureStorage = isGLES ? glesVersion >= 300 : GLStateManager.hasOpenGL42() || GLStateManager.hasGLARBTextureStorage();
+        supportsImageLoadStore = GLStateManager.capabilities.OpenGL42
+                || GLStateManager.capabilities.GL_ARB_shader_image_load_store
+                || GLStateManager.capabilities.GL_EXT_shader_image_load_store;
+        supportsSSBO = GLStateManager.capabilities.OpenGL43 || GLStateManager.capabilities.GL_ARB_shader_storage_buffer_object;
+        supportsMultiDrawIndirect = GLStateManager.capabilities.OpenGL43 || GLStateManager.capabilities.GL_ARB_multi_draw_indirect;
+        supportsBufferStorage = !isGLES && (GLStateManager.capabilities.OpenGL44 || GLStateManager.capabilities.GL_ARB_buffer_storage);
+        supportsClearTexture = GLStateManager.capabilities.OpenGL44 || GLStateManager.capabilities.GL_ARB_clear_texture;
+        supportsStencilTexturing = GLStateManager.capabilities.OpenGL43 || GLStateManager.capabilities.GL_ARB_stencil_texturing;
+        supportsTextureStorage = isGLES ? glesVersion >= 300 : GLStateManager.capabilities.OpenGL42 || GLStateManager.capabilities.GL_ARB_texture_storage;
         textureTargets = TextureTargets.supportedTargets(!isGLES,
             !isGLES || glesVersion >= 320 || hasExtension("GL_EXT_texture_buffer") || hasExtension("GL_OES_texture_buffer"),
             !isGLES || glesVersion >= 310,
             !isGLES || glesVersion >= 320 || hasExtension("GL_OES_texture_storage_multisample_2d_array"),
             isGLES
                 ? glesVersion >= 320 || hasExtension("GL_EXT_texture_cube_map_array") || hasExtension("GL_OES_texture_cube_map_array")
-                : GLStateManager.hasOpenGL40() || GLStateManager.hasGLARBTextureCubeMapArray());
+                : GLStateManager.capabilities.OpenGL40 || GLStateManager.capabilities.GL_ARB_texture_cube_map_array);
         final boolean esClipExt = !isGLES || hasExtension("GL_EXT_clip_cull_distance");
         final int maxClipDistances = esClipExt ? RENDER_BACKEND.getInteger(GL30.GL_MAX_CLIP_DISTANCES) : 0;
         clipDistanceEmulated = SystemProperties.EMULATE_CLIP_DISTANCES || maxClipDistances < GLStateManager.MAX_CLIP_PLANES;
@@ -151,9 +151,9 @@ public class RenderSystem {
 
         // Cache maximum image units
         if (supportsImageLoadStore) {
-            if (GLStateManager.hasOpenGL42()) {
+            if (GLStateManager.capabilities.OpenGL42) {
                 maxImageUnits = RENDER_BACKEND.getInteger(GL42.GL_MAX_IMAGE_UNITS);
-            } else if (GLStateManager.hasGLARBShaderImageLoadStore()) {
+            } else if (GLStateManager.capabilities.GL_ARB_shader_image_load_store) {
                 maxImageUnits = RENDER_BACKEND.getInteger(ARBShaderImageLoadStore.GL_MAX_IMAGE_UNITS);
             } else {
                 maxImageUnits = RENDER_BACKEND.getInteger(EXTShaderImageLoadStore.GL_MAX_IMAGE_UNITS_EXT);
@@ -164,7 +164,7 @@ public class RenderSystem {
 
         // Cache maximum SSBO bindings
         if (supportsSSBO) {
-            if (GLStateManager.hasOpenGL43()) {
+            if (GLStateManager.capabilities.OpenGL43) {
                 maxSSBOBindings = RENDER_BACKEND.getInteger(GL43.GL_MAX_SHADER_STORAGE_BUFFER_BINDINGS);
             } else {
                 maxSSBOBindings = RENDER_BACKEND.getInteger(ARBShaderStorageBufferObject.GL_MAX_SHADER_STORAGE_BUFFER_BINDINGS);
@@ -174,7 +174,7 @@ public class RenderSystem {
         }
 
         supportsSamplerObjects = isGLES ? glesVersion >= 300
-            : GLStateManager.hasOpenGL33() || GLStateManager.hasGLARBSamplerObjects();
+            : GLStateManager.capabilities.OpenGL33 || GLStateManager.capabilities.GL_ARB_sampler_objects;
         if (supportsSamplerObjects) {
             maxCombinedTextureImageUnits = RENDER_BACKEND.getInteger(GL20.GL_MAX_COMBINED_TEXTURE_IMAGE_UNITS);
         }
@@ -183,7 +183,7 @@ public class RenderSystem {
         GLStateManager.LOGGER.info("Program Binary: {}", supportsProgramBinary);
 
         maxGlslVersion = parseGlslVersion(RENDER_BACKEND.getString(GL20.GL_SHADING_LANGUAGE_VERSION));
-        supportsGpuShader4 = GLStateManager.hasGLEXTGpuShader4();
+        supportsGpuShader4 = GLStateManager.capabilities.GL_EXT_gpu_shader4;
 
         GLStateManager.LOGGER.info("Max GLSL version: {}, GPU Shader4: {}", maxGlslVersion, supportsGpuShader4);
         GLStateManager.LOGGER.info("Image Load/Store: {}, Max Image Units: {}", supportsImageLoadStore, maxImageUnits);
@@ -193,7 +193,7 @@ public class RenderSystem {
         if (isGLES) {
             GLStateManager.LOGGER.info("GL ES context detected, enabling shader transformer.");
             ShaderManager.enable();
-        } else if (GLStateManager.hasOpenGL32()) {
+        } else if (GLStateManager.capabilities.OpenGL32) {
             final int profileMask = RENDER_BACKEND.getInteger(GL32.GL_CONTEXT_PROFILE_MASK);
             if ((profileMask & GL32.GL_CONTEXT_CORE_PROFILE_BIT) != 0) {
                 coreProfile = true;
@@ -575,7 +575,7 @@ public class RenderSystem {
     }
 
     public static boolean supportsBufferBlending() {
-        return GLStateManager.hasGLARBDrawBuffersBlend() || GLStateManager.hasOpenGL40();
+        return GLStateManager.capabilities.GL_ARB_draw_buffers_blend || GLStateManager.capabilities.OpenGL40;
     }
 
     public static void disableBufferBlend(int buffer) {
@@ -646,7 +646,7 @@ public class RenderSystem {
     // TODO: Proper notification of compute support
     public static boolean supportsCompute() {
         try {
-            return GLStateManager.hasGLARBComputeShader() || GLStateManager.hasOpenGL43();
+            return GLStateManager.capabilities.GL_ARB_compute_shader || GLStateManager.capabilities.OpenGL43;
         } catch (Exception ignored) {
             return false;
         }
@@ -698,11 +698,11 @@ public class RenderSystem {
 
     public static boolean supportsSnormFormats() {
         if (isGLES()) return false;
-        return GLStateManager.hasOpenGL31();
+        return GLStateManager.capabilities.OpenGL31;
     }
 
     public static boolean supportsPackedFloatRenderable() {
-        return GLStateManager.hasOpenGL30() && maxGlslVersion >= 130;
+        return GLStateManager.capabilities.OpenGL30 && maxGlslVersion >= 130;
     }
 
     static int textureTargets() {

@@ -19,6 +19,7 @@ import com.gtnewhorizons.angelica.sdlgpu.SDLGPUGate;
 import org.embeddedt.embeddium.impl.gl.debug.GLDebug;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.OpenGlHelper;
+import org.lwjgl.opengl.Display;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -37,10 +38,7 @@ public class MixinInitGLStateManager {
     private static void angelica$initializeGLStateManager(CallbackInfo ci) {
         final Minecraft mc = Minecraft.getMinecraft();
         mc.gameSettings.fboEnable = true; // Angelica & many other GTNH features require FBO's
-        // No Drawable argument here: the mixin's compile-time Drawable type
-        // (lwjgl3ify stub/lwjglx) diverges from GLStateManager's (LWJGL3),
-        // which broke linkage with NoSuchMethodError at startup.
-        GLStateManager.initDrawableGL();
+        GLStateManager.setDrawableGL(Display.getDrawable());
         if (AngelicaMod.lwjglDebug) {
             System.setProperty(SystemProperties.KEY_CELERITAS_ENABLE_GL_DEBUG, "true");
             GLDebug.reloadDebugState();

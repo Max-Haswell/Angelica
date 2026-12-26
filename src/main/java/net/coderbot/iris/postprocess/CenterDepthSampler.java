@@ -38,7 +38,7 @@ public class CenterDepthSampler {
 		this.framebuffer = new GlFramebuffer();
 
 		// Fall back to a less precise format if the system doesn't support OpenGL 3
-		InternalTextureFormat format = GLStateManager.hasOpenGL32() ? InternalTextureFormat.R32F : InternalTextureFormat.RGB16;
+		InternalTextureFormat format = GLStateManager.capabilities.OpenGL32 ? InternalTextureFormat.R32F : InternalTextureFormat.RGB16;
 		setupColorTexture(texture, format);
 		setupColorTexture(altTexture, format);
 		GLSMTextures.glBindTexture(GL11.GL_TEXTURE_2D, 0);

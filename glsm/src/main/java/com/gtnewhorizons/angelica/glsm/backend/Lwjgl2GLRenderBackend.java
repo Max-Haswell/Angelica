@@ -916,7 +916,8 @@ public final class Lwjgl2GLRenderBackend extends RenderBackend {
 
     @Override
     public boolean supportsProgramBinary() {
-        return !RenderSystem.isGLES() && (GLStateManager.hasOpenGL41() || GLStateManager.hasGLARBGetProgramBinary())
+        final ContextCapabilities caps = GLStateManager.capabilities;
+        return !RenderSystem.isGLES() && (caps.OpenGL41 || caps.GL_ARB_get_program_binary)
             && GL11.glGetInteger(GL41.GL_NUM_PROGRAM_BINARY_FORMATS) > 0;
     }
 
@@ -1740,9 +1741,9 @@ public final class Lwjgl2GLRenderBackend extends RenderBackend {
 
     @Override
     public void bindImageTexture(int unit, int texture, int level, boolean layered, int layer, int access, int format) {
-        if (GLStateManager.hasOpenGL42() || GLStateManager.hasGLARBShaderImageLoadStore()) {
+        if (GLStateManager.capabilities.OpenGL42 || GLStateManager.capabilities.GL_ARB_shader_image_load_store) {
             GL42.glBindImageTexture(unit, texture, level, layered, layer, access, format);
-        } else if (GLStateManager.hasGLEXTShaderImageLoadStore()) {
+        } else if (GLStateManager.capabilities.GL_EXT_shader_image_load_store) {
             EXTShaderImageLoadStore.glBindImageTextureEXT(unit, texture, level, layered, layer, access, format);
         } else {
             GLStateManager.warnOnce("bindImageTexture", "glBindImageTexture ignored: no image load/store support");
