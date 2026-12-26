@@ -16,7 +16,6 @@ import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 
 @GLCoreTest
 public class GLSM_DisplayList_StateSet_GLTest {
@@ -280,7 +279,7 @@ public class GLSM_DisplayList_StateSet_GLTest {
     }
 
     @Test
-    void virtualDepthOverflowThrowsAtRecordTime() {
+    void virtualDepthOverflowIsIgnoredAtRecordTime() {
         final int startDepth = GLSMAttribStack.getAttribDepth();
         final int list = newList();
         GLSMDraws.glNewList(list, GL11.GL_COMPILE);
@@ -289,7 +288,11 @@ public class GLSM_DisplayList_StateSet_GLTest {
         for (int i = 0; i < pushes; i++) {
             GLSMAttribStack.pushState(StateSet.CUTOUT);
         }
-        assertThrows(IllegalStateException.class, () -> GLSMAttribStack.pushState(StateSet.CUTOUT), "virtual depth overflow beyond MAX_ATTRIB_STACK_DEPTH must throw at record time");
+        // Upstream #1625: mods that leak attrib pushes must degrade gracefully
+        // (ignored push, token unchanged) instead of crashing the client.
+        final int token = assertDoesNotThrow(() -> GLSMAttribStack.pushState(StateSet.CUTOUT),
+            "virtual depth overflow beyond MAX_ATTRIB_STACK_DEPTH must be ignored at record time");
+        assertEquals(GLStateManager.MAX_ATTRIB_STACK_DEPTH, token, "ignored overflow push returns the current token so popStateTo(token) is a no-op");
 
         DisplayListManager.abortCompilation();
 

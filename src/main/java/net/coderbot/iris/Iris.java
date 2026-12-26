@@ -259,7 +259,15 @@ public class Iris {
         final boolean released = !Keyboard.getEventKeyState();
         if (DebugScreen.isOverlayVisible() && GuiScreen.isShiftKeyDown() && GuiScreen.isCtrlKeyDown() && released) {
             if (key == Keyboard.KEY_N) {
-                ClientProxy.animationsMode.next();
+                final AnimationMode mode = ClientProxy.animationsMode.next();
+                // Keep the video-settings toggle in sync with the two representable
+                // modes; NONE exists only in the enum and overrides the toggle in
+                // ClientProxy.effectiveAnimationMode() (upstream #829/#598).
+                if (mode == AnimationMode.VISIBLE_ONLY) {
+                    ClientProxy.options().performance.animateOnlyVisibleTextures = true;
+                } else if (mode == AnimationMode.ALL) {
+                    ClientProxy.options().performance.animateOnlyVisibleTextures = false;
+                }
             }
         }
     }

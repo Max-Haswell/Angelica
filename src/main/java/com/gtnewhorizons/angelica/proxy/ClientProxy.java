@@ -128,6 +128,25 @@ public final class ClientProxy extends CommonProxy {
         return CONFIG;
     }
 
+    /**
+     * The animation mode that actually drives texture updates (upstream #829/#598).
+     * The debug-keybind enum {@link #animationsMode} used to be display-only: cycling it
+     * changed the F3 text but nothing else, and its NONE value did nothing at all. Now
+     * NONE (set with the debug keybind) freezes animated textures, while the video
+     * settings toggle keeps working as VISIBLE_ONLY/ALL and clears a stale NONE.
+     */
+    public static AnimationMode effectiveAnimationMode() {
+        if (animationsMode.is(AnimationMode.NONE)) {
+            return AnimationMode.NONE;
+        }
+        return options().performance.animateOnlyVisibleTextures ? AnimationMode.VISIBLE_ONLY : AnimationMode.ALL;
+    }
+
+    public static void setAnimateOnlyVisibleTextures(boolean value) {
+        options().performance.animateOnlyVisibleTextures = value;
+        animationsMode.set(value ? AnimationMode.VISIBLE_ONLY : AnimationMode.ALL);
+    }
+
     public static void toggleVSync(boolean enabled) {
         final SodiumGameOptions opts = options();
         opts.advanced.vsyncMode = enabled ? GLStateManager.preferredTearFreeMode() : VSyncMode.OFF;

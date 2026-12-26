@@ -221,7 +221,15 @@ public class GLSMRedirector {
         "org.lwjgl",
         "com.gtnewhorizon.gtnhlib.asm",
         "com.gtnewhorizons.angelica.glsm.",
-        "me.eigenraven.lwjgl3ify"
+        "me.eigenraven.lwjgl3ify",
+        // Celeritas' own LWJGL service providers (LWJGL2Service/LWJGL3Service) are the
+        // bottom layer Lwjgl2GLRenderBackend delegates to. Rewriting their GL calls to
+        // GLSMBuffers loops back into the backend (GLSMBuffers.glFenceSync ->
+        // Lwjgl2GLRenderBackend.fenceSync -> LWJGL3Service.glFenceSync -> GLSMBuffers...),
+        // overflowing the stack wherever both LWJGL2 and LWJGL3 classes are present
+        // (upstream issue #2394). Only the .lwjgl service subpackage is excluded;
+        // Celeritas rendering classes still go through GLSM as before.
+        "org.taumc.celeritas.lwjgl"
     };
 
     static {

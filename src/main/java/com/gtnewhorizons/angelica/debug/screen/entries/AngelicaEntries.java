@@ -18,7 +18,10 @@ public final class AngelicaEntries {
 
     public static void animations(DebugScreenDisplayer displayer, DebugContext context) {
         if (!AngelicaConfig.speedupAnimations) return;
-        displayer.fact(DebugGroup.ANGELICA, "Animations").value(ClientProxy.animationsMode.toString());
+        // Show the mode that actually drives updates, not just the debug-keybind
+        // enum (upstream #829: the two used to disagree, so F3 kept reporting
+        // VISIBLE_ONLY after the setting was turned off).
+        displayer.fact(DebugGroup.ANGELICA, "Animations").value(ClientProxy.effectiveAnimationMode().toString());
     }
 
     public static void dynamicLights(DebugScreenDisplayer displayer, DebugContext context) {

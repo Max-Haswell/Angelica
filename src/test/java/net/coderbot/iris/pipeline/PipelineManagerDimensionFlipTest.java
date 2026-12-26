@@ -1,0 +1,55 @@
+package net.coderbot.iris.pipeline;
+
+import com.gtnewhorizons.angelica.rendering.celeritas.api.IrisShaderProvider;
+import com.gtnewhorizons.angelica.rendering.celeritas.api.IrisShaderProviderHolder;
+import com.gtnewhorizons.angelica.rendering.celeritas.iris.IrisCeleritasShaderProvider;
+import net.coderbot.iris.block_rendering.BlockRenderingSettings;
+import org.junit.jupiter.api.Test;
+
+import java.util.HashMap;
+import java.util.Map;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+
+class PipelineManagerDimensionFlipTest {
+
+    @Test
+    void flipFloppingDimensionKeepsCachedPipelines() {
+        // Upstream #1870: Mystcraft book previews flip the reported dimension every
+        // frame. Pipelines must be switched from the per-dimension cache instead of
+        // destroying and recreating everything on each flip.
+        final Map<String, Integer> creations = new HashMap<>();
+        final Map<String, WorldRenderingPipeline> byDimension = new HashMap<>();
+        final PipelineManager manager = new PipelineManager(dimension -> {
+            creations.merge(dimension, 1, Integer::sum);
+            final WorldRenderingPipeline pipeline = mock(WorldRenderingPipeline.class);
+            byDimension.put(dimension, pipeline);
+            return pipeline;
+        });
+
+        final IrisShaderProvider savedProvider = IrisShaderProviderHolder.getProvider();
+        IrisShaderProviderHolder.setProvider(mock(IrisCeleritasShaderProvider.class));
+        BlockRenderingSettings.INSTANCE.clearReloadRequired();
+        final java.util.List<WorldRenderingPipeline> returned;
+        try {
+            returned = java.util.List.of(
+                manager.preparePipeline("Overworld"),
+                manager.preparePipeline("The End"),
+                manager.preparePipeline("Overworld"),
+                manager.preparePipeline("The End"),
+                manager.preparePipeline("Overworld"));
+        } finally {
+            IrisShaderProviderHolder.setProvider(savedProvider);
+        }
+
+        assertEquals(java.util.List.of(
+            byDimension.get("Overworld"), byDimension.get("The End"),
+            byDimension.get("Overworld"), byDimension.get("The End"),
+            byDimension.get("Overworld")), returned, "preparePipeline switches between the cached per-dimension pipelines");
+        assertEquals(Map.of("Overworld", 1, "The End", 1), creations, "each dimension pipeline is created once and then reused");
+        byDimension.values().forEach(pipeline -> verify(pipeline, never()).destroy());
+    }
+}

@@ -261,6 +261,19 @@ class GLSMRedirectorTest {
         }
     }
 
+    @Test
+    void celeritasLwjglServicesAreExcludedButRenderingIsNot() {
+        // Upstream #2394: rewriting LWJGL3Service's GL32C calls to GLSMBuffers recurses
+        // through Lwjgl2GLRenderBackend.fenceSync back into the service, forever.
+        final String[] exclusions = new GLSMRedirector().getCoreExclusions();
+        assertTrue(Arrays.stream(exclusions).anyMatch(p -> "org.taumc.celeritas.lwjgl.lwjgl3.LWJGL3Service".startsWith(p)),
+            "LWJGL3Service must be core-excluded");
+        assertTrue(Arrays.stream(exclusions).anyMatch(p -> "org.taumc.celeritas.lwjgl.lwjgl2.LWJGL2Service".startsWith(p)),
+            "LWJGL2Service must be core-excluded");
+        assertFalse(Arrays.stream(exclusions).anyMatch(p -> "org.taumc.celeritas.client.render.CeleritasRenderer".startsWith(p)),
+            "Celeritas rendering classes beyond the .lwjgl services must still be transformed");
+    }
+
     private static boolean isPublicStatic(int access) {
         return (access & Opcodes.ACC_PUBLIC) != 0 && (access & Opcodes.ACC_STATIC) != 0 && (access & Opcodes.ACC_SYNTHETIC) == 0;
     }

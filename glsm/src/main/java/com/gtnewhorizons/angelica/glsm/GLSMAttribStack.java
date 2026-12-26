@@ -150,7 +150,14 @@ public final class GLSMAttribStack {
         if (mode != RecordMode.NONE) {
             final int token = ctx().attribDepth + DisplayListManager.virtualStateDepth(mode);
             if (token >= MAX_ATTRIB_STACK_DEPTH) {
-                throw new IllegalStateException("Attrib stack overflow: max depth " + MAX_ATTRIB_STACK_DEPTH + " reached");
+                // Graceful, like glPushAttrib: mods that push attrib state without
+                // popping (upstream #1625) must not crash the whole client when the
+                // accumulated depth exhausts the stack. Returning the current token
+                // makes the caller's matching popStateTo(token) a no-op.
+                rejectExitCapture();
+                recordError(GL11.GL_STACK_OVERFLOW);
+                warnOnce("pushattrib-overflow", "pushState called with a full attrib stack (max depth {}); ignoring", MAX_ATTRIB_STACK_DEPTH);
+                return token;
             }
             DisplayListManager.recordPushState(set);
             if (mode == RecordMode.COMPILE) {
@@ -163,10 +170,17 @@ public final class GLSMAttribStack {
     static int pushStateLive(StateSet set) {
         attribPushes++;
         final GLContextState glCtx = ctx();
-        glCtx.exitCapture.pushAttrib();
         if (glCtx.attribDepth >= MAX_ATTRIB_STACK_DEPTH) {
-            throw new IllegalStateException("Attrib stack overflow: max depth " + MAX_ATTRIB_STACK_DEPTH + " reached");
+            // See pushState: degrade gracefully instead of crashing (upstream #1625).
+            // The check must stay ahead of exitCapture.pushAttrib() so the exit-capture
+            // stack stays balanced with attribDepth when a push is skipped. Returning
+            // the current depth makes the caller's popStateTo(depth) a no-op.
+            rejectExitCapture();
+            recordError(GL11.GL_STACK_OVERFLOW);
+            warnOnce("pushattrib-overflow", "pushState called with a full attrib stack (max depth {}); ignoring", MAX_ATTRIB_STACK_DEPTH);
+            return glCtx.attribDepth;
         }
+        glCtx.exitCapture.pushAttrib();
         final int depthBefore = glCtx.attribDepth;
         glCtx.attribSets[depthBefore] = set;
         glCtx.savedBatchStateGen[depthBefore] = glCtx.batchStateGeneration;

@@ -7,6 +7,7 @@ import com.gtnewhorizons.angelica.glsm.testutil.Reflect;
 import com.gtnewhorizons.angelica.mixins.interfaces.IPatchedTextureAtlasSprite;
 import com.gtnewhorizons.angelica.mixins.interfaces.ISpriteExt;
 import com.gtnewhorizons.angelica.proxy.ClientProxy;
+import com.gtnewhorizons.angelica.utils.AnimationMode;
 import me.jellysquid.mods.sodium.client.gui.SodiumGameOptions;
 import net.coderbot.iris.texture.pbr.loader.AtlasPBRLoader;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
@@ -19,7 +20,6 @@ import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
@@ -60,9 +60,11 @@ class PBRAtlasAnimationTest {
         when(sprite.getBaseSprite()).thenReturn(base);
         when(((ISpriteExt) sprite).isAnimation()).thenReturn(pbrAnimated);
         if (patchedSprite) {
-            when(((IPatchedTextureAtlasSprite) sprite).angelica$tickAnimation(anyBoolean())).thenReturn(tickReturns);
+            when(((IPatchedTextureAtlasSprite) sprite).angelica$tickAnimation(any(AnimationMode.class))).thenReturn(tickReturns);
         }
 
+        final AnimationMode previousMode = AnimationMode.valueOf(ClientProxy.animationsMode.toString());
+        ClientProxy.animationsMode.set(AnimationMode.VISIBLE_ONLY);
         Reflect.setStatic(ClientProxy.class, "CONFIG", options);
         final PBRAtlasTexture atlas = new PBRAtlasTexture(textureMap, PBRType.NORMAL);
         final int texture = GLSMTextures.glGenTextures();
@@ -75,8 +77,9 @@ class PBRAtlasAnimationTest {
             atlas.cycleAnimationFrames();
 
             if (patchedSprite) {
-                verify((IPatchedTextureAtlasSprite) sprite, times(expectedTicks)).angelica$tickAnimation(anyBoolean());
-                verify((IPatchedTextureAtlasSprite) sprite, times(expectedTicks)).angelica$tickAnimation(onlyVisible);
+                verify((IPatchedTextureAtlasSprite) sprite, times(expectedTicks)).angelica$tickAnimation(any(AnimationMode.class));
+                verify((IPatchedTextureAtlasSprite) sprite, times(expectedTicks)).angelica$tickAnimation(
+                    onlyVisible ? AnimationMode.VISIBLE_ONLY : AnimationMode.ALL);
             }
             verify(sprite, times(expectedUpdateCalls)).updateAnimation();
             assertEquals(expectedUpdates, DebugCounters.PBR_ANIM_UPDATES.sum() - updatesBefore);
@@ -84,6 +87,7 @@ class PBRAtlasAnimationTest {
         } finally {
             GLSMTextures.glDeleteTextures(texture);
             Reflect.setStatic(ClientProxy.class, "CONFIG", previousOptions);
+            ClientProxy.animationsMode.set(previousMode);
         }
     }
 }

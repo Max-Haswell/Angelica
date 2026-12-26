@@ -23,6 +23,8 @@ public class PipelineManager {
 	private final Map<String, WorldRenderingPipeline> pipelinesPerDimension = new HashMap<>();
 	private WorldRenderingPipeline pipeline = new FixedFunctionWorldRenderingPipeline();
 	private String lastPreparedDimension = null;
+	private String pendingDimension = null;
+	private int pendingDimensionFrames = 0;
 	private long shaderSection;
     @Getter
 	private int versionCounterForSodiumShaderReload = 0;
@@ -32,10 +34,29 @@ public class PipelineManager {
 	}
 
 	public WorldRenderingPipeline preparePipeline(String currentDimension) {
-		// Detect dimension change and do full teardown/recreation
+		// Detect dimension change and do full teardown/recreation - but only once the
+		// new dimension settles. Some mods flip the reported dimension back and forth
+		// per frame (upstream #1870: Mystcraft book previews alternate Overworld/The End
+		// in the log while destroying and recreating every pipeline each flip). While
+		// the dimension is flip-flopping, keep the per-dimension cache and just switch
+		// pipelines below; a genuine dimension change reaches two consecutive frames
+		// and destroys the cached pipelines as before, one frame later.
 		if (lastPreparedDimension != null && !lastPreparedDimension.equals(currentDimension)) {
-			Iris.logger.info("Dimension changed from '{}' to '{}', reloading pipeline", lastPreparedDimension, currentDimension);
-			destroyPipeline();
+			if (currentDimension.equals(pendingDimension)) {
+				pendingDimensionFrames++;
+			} else {
+				pendingDimension = currentDimension;
+				pendingDimensionFrames = 1;
+			}
+			if (pendingDimensionFrames >= 2) {
+				Iris.logger.info("Dimension changed from '{}' to '{}', reloading pipeline", lastPreparedDimension, currentDimension);
+				pendingDimension = null;
+				pendingDimensionFrames = 0;
+				destroyPipeline();
+			}
+		} else {
+			pendingDimension = null;
+			pendingDimensionFrames = 0;
 		}
 		lastPreparedDimension = currentDimension;
 
@@ -93,6 +114,8 @@ public class PipelineManager {
 		pipelinesPerDimension.clear();
 		pipeline = null;
 		lastPreparedDimension = null;
+		pendingDimension = null;
+		pendingDimensionFrames = 0;
 		versionCounterForSodiumShaderReload++;
 	}
 

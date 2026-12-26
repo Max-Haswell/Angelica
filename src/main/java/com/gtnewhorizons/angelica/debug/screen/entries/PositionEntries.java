@@ -22,6 +22,11 @@ public final class PositionEntries {
 
     private PositionEntries() {}
 
+    /** Region (Anvil) file owning the given chunk, e.g. {@code r.-1.0.mca} (upstream #2370). */
+    static String regionFileName(int chunkX, int chunkZ) {
+        return "r." + (chunkX >> 5) + "." + (chunkZ >> 5) + ".mca";
+    }
+
     public static final class PlayerPosition implements DebugScreenEntry {
 
         private static final String SEPARATOR = " / ";
@@ -43,7 +48,10 @@ public final class PositionEntries {
             final int bz = context.blockZ();
             displayer.fact(DebugGroup.POSITION, "XYZ").value(player.posX, 3).text(SEPARATOR).value(feetY, 5).text(SEPARATOR).value(player.posZ, 3);
             displayer.fact(DebugGroup.POSITION, "Block").value(bx).text(' ').value(by).text(' ').value(bz);
-            displayer.fact(DebugGroup.POSITION, "Chunk").value(bx >> 4).text(' ').value(by >> 4).text(' ').value(bz >> 4);
+            final int chunkX = bx >> 4;
+            final int chunkZ = bz >> 4;
+            displayer.fact(DebugGroup.POSITION, "Chunk").value(chunkX).text(' ').value(by >> 4).text(' ').value(chunkZ)
+                .text(" [").value(chunkX & 31).text(' ').value(chunkZ & 31).text(" in ").text(regionFileName(chunkX, chunkZ)).text(']');
             final int heading = MathHelper.floor_double((double) (player.rotationYaw * 4.0F / 360.0F) + 0.5D) & 3;
             final DebugFact facing = displayer.fact(DebugGroup.POSITION, "Facing");
             facing.value(DIRECTION_NAMES[heading]).text(" (").text(TOWARDS[heading]).text(") (");

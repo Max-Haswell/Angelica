@@ -7,6 +7,7 @@ import com.gtnewhorizons.angelica.mixins.interfaces.IPatchedTextureAtlasSprite;
 import com.gtnewhorizons.angelica.mixins.interfaces.ISpriteExt;
 import com.gtnewhorizons.angelica.proxy.ClientProxy;
 import com.gtnewhorizons.angelica.rendering.celeritas.SpriteExtension;
+import com.gtnewhorizons.angelica.utils.AnimationMode;
 import com.gtnewhorizons.angelica.utils.SpritePadding;
 import lombok.Getter;
 import net.coderbot.iris.Iris;
@@ -140,14 +141,16 @@ public class PBRAtlasTexture extends AutoClosableAbstractTexture {
 	}
 
 	public void cycleAnimationFrames() {
-		final boolean onlyVisible = ClientProxy.options().performance.animateOnlyVisibleTextures;
+		final com.gtnewhorizons.angelica.utils.AnimationMode mode = ClientProxy.effectiveAnimationMode();
 		bind();
-		int updated = alwaysAnimatedSprites.size();
+		int updated = mode == com.gtnewhorizons.angelica.utils.AnimationMode.NONE ? 0 : alwaysAnimatedSprites.size();
 		for (int i = 0; i < animatedSprites.size(); i++) {
-			if (animatedSprites.get(i).angelica$tickAnimation(onlyVisible)) updated++;
+			if (animatedSprites.get(i).angelica$tickAnimation(mode)) updated++;
 		}
-		for (int i = 0; i < alwaysAnimatedSprites.size(); i++) {
-			alwaysAnimatedSprites.get(i).updateAnimation();
+		if (mode != com.gtnewhorizons.angelica.utils.AnimationMode.NONE) {
+			for (int i = 0; i < alwaysAnimatedSprites.size(); i++) {
+				alwaysAnimatedSprites.get(i).updateAnimation();
+			}
 		}
 		DebugCounters.PBR_ANIM_UPDATES.add(updated);
 		DebugCounters.PBR_ANIM_DRY_RUNS.add(animatedSprites.size() + alwaysAnimatedSprites.size() - updated);

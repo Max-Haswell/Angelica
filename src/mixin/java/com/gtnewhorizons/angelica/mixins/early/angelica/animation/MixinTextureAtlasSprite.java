@@ -55,13 +55,26 @@ public abstract class MixinTextureAtlasSprite implements IPatchedTextureAtlasSpr
     }
 
     @Override
-    public boolean angelica$tickAnimation(boolean onlyVisible) {
-        if (!onlyVisible || angelica$needsAnimationUpdate()) {
-            updateAnimation();
-            return true;
+    public boolean angelica$tickAnimation(AnimationMode mode) {
+        switch (mode) {
+            case ALL:
+                updateAnimation();
+                return true;
+            case NONE:
+                // Freeze the frame: consume the visibility mark (and its PBR
+                // propagation) and keep the frame counters advancing dry, so
+                // re-enabling resumes in sync instead of bursting through marks.
+                angelica$needsAnimationUpdate();
+                angelica$advanceFramesDryRun();
+                return false;
+            default: // VISIBLE_ONLY
+                if (angelica$needsAnimationUpdate()) {
+                    updateAnimation();
+                    return true;
+                }
+                angelica$advanceFramesDryRun();
+                return false;
         }
-        angelica$advanceFramesDryRun();
-        return false;
     }
 
     @Unique
