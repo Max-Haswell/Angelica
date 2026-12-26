@@ -63,7 +63,7 @@ abstract public class MixinEntityRenderer {
         at = @At(
             value = "INVOKE",
             target = "Lorg/lwjgl/opengl/GL11;glFogf(IF)V",
-            ordinal = 15,
+            ordinal = 14,
             remap = false
         )
     )

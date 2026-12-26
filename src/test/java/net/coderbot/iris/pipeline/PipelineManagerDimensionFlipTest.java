@@ -2,7 +2,7 @@ package net.coderbot.iris.pipeline;
 
 import com.gtnewhorizons.angelica.rendering.celeritas.api.IrisShaderProvider;
 import com.gtnewhorizons.angelica.rendering.celeritas.api.IrisShaderProviderHolder;
-import com.gtnewhorizons.angelica.rendering.celeritas.iris.IrisCeleritasShaderProvider;
+import net.coderbot.iris.celeritas.IrisCeleritasShaderProvider;
 import net.coderbot.iris.block_rendering.BlockRenderingSettings;
 import org.junit.jupiter.api.Test;
 
@@ -14,6 +14,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
+@GLCoreTest
 class PipelineManagerDimensionFlipTest {
 
     @Test
