@@ -20,6 +20,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+import com.gtnewhorizon.gtnhlib.client.renderer.TessellatorManager;
 import com.gtnewhorizon.gtnhlib.hash.Fnv1a64;
 import com.gtnewhorizons.angelica.compat.ModStatus;
 import com.gtnewhorizons.angelica.event.ChunkBiomeDataChangedEvent;
@@ -83,7 +84,12 @@ public abstract class MixinChunk implements IChunkTileEntityMapHolder {
 
     @Redirect(method = "func_150806_e", at = @At(value = "INVOKE", target = "Lnet/minecraft/block/Block;hasTileEntity(I)Z"), remap = false)
     private boolean angelica$noWorkerTileEntityCreation(Block block, int meta) {
-        if (RenderThreadContext.hasWorldSlice()) return false;
+        // Never create tile entities on render worker threads: creation goes through
+        // World.setTileEntity, whose neighbor notifications re-enter mod code
+        // (e.g. EnderIO conduit bundles) and recurse into more creation (#1960).
+        // Checking the slice alone misses fallback meshing executions that run on a
+        // worker without a bound WorldSlice (ChunkCache over the real world).
+        if (RenderThreadContext.hasWorldSlice() || !TessellatorManager.isOnMainThread()) return false;
         return block.hasTileEntity(meta);
     }
 
