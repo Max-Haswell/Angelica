@@ -153,6 +153,12 @@ public class IrisGenericRenderProgram implements IDhApiGenericObjectShaderProgra
         this.instancedShaderProjectionModelViewMatrixUniform = this.tryGetUniformLocation2("uProjectionMvm");
         this.uBlockLight = this.tryGetUniformLocation2("uBlockLight");
         this.uSkyLight = this.tryGetUniformLocation2("uSkyLight");
+
+        // Don't leak this program/VAO as bound: on the main menu no frame ever
+        // runs iris$beginRender()/Program.unbind(), so a leaked binding
+        // deactivates FFP emulation and breaks all subsequent draws.
+        GLSMVertexInput.glBindVertexArray(0);
+        GLSMPrograms.glUseProgram(0);
     }
 
     public static IrisGenericRenderProgram createProgram(String name, boolean isShadowPass, boolean translucent, ProgramSource source, CustomUniforms uniforms, DeferredWorldRenderingPipeline pipeline) {

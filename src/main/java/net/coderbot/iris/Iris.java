@@ -359,6 +359,9 @@ public class Iris {
         // the player is in the overworld.
         // See: https://github.com/IrisShaders/Iris/issues/323
         lastDimensionName = "Overworld";
+        // With DH present, pack loading is deferred until DH's init callback;
+        // process it here too so the main-menu shader GUI sees a loaded pack.
+        tryLoadShaderpackWhenPossible();
         compileEveryShaderFolder();
         Iris.getPipelineManager().preparePipeline("Overworld");
     }
@@ -806,7 +809,10 @@ public class Iris {
         final boolean previousShadersEnabled = irisConfig.areShadersEnabled();
 
         // Only reload if the pack would be different from before, or shaders were toggled, or options were changed, or if we're about to reset options.
-        if (Objects.equals(pack, previousPackName) && enabled == previousShadersEnabled && shaderPackOptionQueue.isEmpty() && !resetShaderPackOptions) {
+        // Never short-circuit when shaders are enabled but no pack is loaded yet
+        // (e.g. DH deferred the load and no world render has happened on the main menu).
+        if (Objects.equals(pack, previousPackName) && enabled == previousShadersEnabled && shaderPackOptionQueue.isEmpty() && !resetShaderPackOptions
+            && !(enabled && currentPack == null)) {
             return false;
         }
 
@@ -836,6 +842,9 @@ public class Iris {
     }
 
     public static void reload() throws IOException {
+        // This reload is the deferred load itself; don't leave the flag set.
+        loadShaderPackWhenPossible = false;
+
         // allows shaderpacks to be changed at runtime
         irisConfig.initialize();
 

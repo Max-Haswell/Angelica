@@ -13,6 +13,7 @@ import java.nio.ByteBuffer;
 import java.nio.channels.FileChannel;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.FileVisitResult;
+import java.nio.file.AccessDeniedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.SimpleFileVisitor;
@@ -136,7 +137,7 @@ public final class ShaderDiskCache {
                 Files.createDirectories(target.getParent());
                 write(tmp, payload);
             }
-            Files.move(tmp, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+            moveWithRetry(tmp, target, HEADER_BYTES + payload.length);
             return true;
         } catch (IOException e) {
             try {
@@ -145,6 +146,34 @@ public final class ShaderDiskCache {
             if (writeWarned.compareAndSet(false, true)) LOGGER.warn("Shader disk cache write failed for {}", target, e);
             return false;
         }
+    }
+
+    private static void moveWithRetry(Path tmp, Path target, long expectedSize) throws IOException {
+        AccessDeniedException lastFailure = null;
+        for (int attempt = 0; attempt < 20; attempt++) {
+            try {
+                Files.move(tmp, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+                return;
+            } catch (AccessDeniedException e) {
+                // Windows: the target may be briefly locked by a reader or antivirus scanner.
+                lastFailure = e;
+                try {
+                    Thread.sleep(25L);
+                } catch (InterruptedException interrupted) {
+                    Thread.currentThread().interrupt();
+                    throw e;
+                }
+            }
+        }
+        // The cache key determines the payload, so a same-sized target already holds it.
+        if (lastFailure != null && Files.isRegularFile(target) && Files.size(target) == expectedSize) {
+            try {
+                Files.deleteIfExists(tmp);
+            } catch (IOException ignored) {
+            }
+            return;
+        }
+        throw lastFailure;
     }
 
     private static void write(Path tmp, byte[] payload) throws IOException {

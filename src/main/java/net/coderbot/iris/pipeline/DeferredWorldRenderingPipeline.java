@@ -1959,6 +1959,11 @@ public class DeferredWorldRenderingPipeline implements WorldRenderingPipeline, R
 		if (ssboHolder != null) {
 			ssboHolder.destroyBuffers();
 		}
+
+		// A leaked bound program (e.g. DH programs built during precompile on
+		// the main menu, where iris$beginRender never runs) must not survive
+		// pipeline teardown.
+		Program.unbind();
 	}
 
 	private void compileInstancedVariants() {

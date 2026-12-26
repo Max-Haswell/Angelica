@@ -130,6 +130,11 @@ public class IrisLodRenderProgram {
 
         // Fog/Clip Uniforms
         clipDistanceUniform = tryGetUniformLocation2("clipDistance");
+
+        // Don't leak this program as the bound program: on the main menu no
+        // frame ever runs iris$beginRender()/Program.unbind(), so a leaked
+        // binding deactivates FFP emulation and breaks all subsequent draws.
+        GLSMPrograms.glUseProgram(0);
     }
 
     public static IrisLodRenderProgram createProgram(String name, boolean isShadowPass, boolean translucent, ProgramSource source, CustomUniforms uniforms, DeferredWorldRenderingPipeline pipeline) {
