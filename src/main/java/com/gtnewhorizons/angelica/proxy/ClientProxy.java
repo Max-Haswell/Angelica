@@ -222,9 +222,7 @@ public final class ClientProxy extends CommonProxy {
         if (ModStatus.isBetterCrashesLoaded) {
             BetterCrashesCompat.init();
         }
-        if (AngelicaConfig.enableZoom) {
-            Zoom.init();
-        }
+        Zoom.init();
         FpsReducer.init();
         FMLCommonHandler.instance().bus().register(new DebugKeyHandler());
         AngelicaConfig.applyGpuCullingMode();
@@ -355,7 +353,7 @@ public final class ClientProxy extends CommonProxy {
             }
 
             // force reset zoom when a GUI is opened
-            if (AngelicaConfig.enableZoom && event.gui != null) Zoom.resetZoom();
+            if (event.gui != null) Zoom.resetZoom();
         }
     }
 

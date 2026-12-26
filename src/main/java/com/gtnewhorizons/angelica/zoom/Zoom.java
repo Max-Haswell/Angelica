@@ -1,6 +1,7 @@
 package com.gtnewhorizons.angelica.zoom;
 
 import com.gtnewhorizons.angelica.AngelicaMod;
+import com.gtnewhorizons.angelica.config.AngelicaConfig;
 import cpw.mods.fml.client.registry.ClientRegistry;
 import cpw.mods.fml.common.FMLCommonHandler;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
@@ -39,16 +40,20 @@ public class Zoom {
         FMLCommonHandler.instance().bus().register(new Zoom());
     }
 
+    public static boolean isEnabled() {
+        return AngelicaConfig.enableZoom;
+    }
+
     public static boolean isZoomedIn() {
-        return zoomEnabled;
+        return zoomEnabled && AngelicaConfig.enableZoom;
     }
 
     public static boolean isCinematicCameraEnabled(){
-        return (boolean)Settings.ZOOM_CINEMATIC.option.getStore();
+        return AngelicaConfig.enableZoom && (boolean) Settings.ZOOM_CINEMATIC.option.getStore();
     }
 
     public static void modifyZoom(int eventDWheel) {
-        if (eventDWheel == 0) return;
+        if (eventDWheel == 0 || !AngelicaConfig.enableZoom) return;
         zoom = MathHelper.clamp_float((float) (zoom * Math.pow(ZOOM_STEP, Integer.signum(eventDWheel))), ZOOM_MIN, ZOOM_MAX);
     }
 
@@ -57,7 +62,7 @@ public class Zoom {
         float dt = zoomLerpLastNano == 0L ? 0.0F : (now - zoomLerpLastNano) / 1.0e9F;
         zoomLerpLastNano = now;
 
-        final float target = zoomEnabled ? zoom : 1.0F;
+        final float target = zoomEnabled && AngelicaConfig.enableZoom ? zoom : 1.0F;
 
         if (dt <= 0.0F || !(boolean) Settings.ZOOM_SMOOTH.option.getStore()) {
             currentZoom = target;
@@ -91,6 +96,10 @@ public class Zoom {
     }
 
     private void handleKeyEvent() {
+        if (!AngelicaConfig.enableZoom) {
+            if (zoomEnabled) resetZoom();
+            return;
+        }
         if (zoomKey.getKeyCode() == 0) return;
 
         final Minecraft mc = Minecraft.getMinecraft();

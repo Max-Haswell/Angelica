@@ -294,7 +294,6 @@ public class AngelicaConfig {
 
     @Config.Comment("Enable Zoom")
     @Config.DefaultBoolean(true)
-    @Config.RequiresMcRestart
     public static boolean enableZoom;
 
     @Config.Comment("Blur the world behind open GUIs.")

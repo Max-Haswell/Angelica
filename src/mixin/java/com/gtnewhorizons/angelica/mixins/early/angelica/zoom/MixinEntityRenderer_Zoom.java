@@ -16,13 +16,14 @@ public class MixinEntityRenderer_Zoom {
 
     @ModifyReturnValue(method = "getFOVModifier", at = @At("RETURN"))
     private float angelica$modifyFOV(float original) {
+        if (!Zoom.isEnabled()) return original;
         final float current = Zoom.getCurrentZoom();
         return current > 1.0001F ? original / current : original;
     }
 
     @ModifyConstant(method = "updateCameraAndRender", constant = @Constant(floatValue = 8.0F))
     private float angelica$modifyMouseSensitivity(float original) {
-        if (Zoom.getZoomKey().getIsKeyPressed()) {
+        if (Zoom.isEnabled() && Zoom.getZoomKey().getIsKeyPressed()) {
             return original / (1.0F + 0.2F * (Zoom.getZoom() - Zoom.ZOOM_MIN));
         }
         return original;

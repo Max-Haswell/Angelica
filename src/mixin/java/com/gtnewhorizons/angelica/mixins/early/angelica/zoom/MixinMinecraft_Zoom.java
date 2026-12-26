@@ -11,7 +11,7 @@ public class MixinMinecraft_Zoom {
 
     @ModifyExpressionValue(method = "runTick", at = @At(value = "INVOKE", target = "Lorg/lwjgl/input/Mouse;getEventDWheel()I", remap = false))
     private int angelica$captureMouseWheel(int original) {
-        if (Zoom.getZoomKey().getIsKeyPressed()) {
+        if (Zoom.isEnabled() && Zoom.getZoomKey().getIsKeyPressed()) {
             Zoom.modifyZoom(original);
             return 0;
         }

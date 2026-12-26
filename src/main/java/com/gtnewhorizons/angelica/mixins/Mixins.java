@@ -675,7 +675,6 @@ public enum Mixins implements IMixins {
 
     ANGELICA_ZOOM(new MixinBuilder()
         .setPhase(Phase.EARLY)
-        .setApplyIf(() -> AngelicaConfig.enableZoom)
         .addClientMixins(
             "angelica.zoom.MixinEntityRenderer_Zoom",
             "angelica.zoom.MixinMinecraft_Zoom",

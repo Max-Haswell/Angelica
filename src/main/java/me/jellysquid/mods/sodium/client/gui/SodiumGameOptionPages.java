@@ -902,13 +902,18 @@ public class SodiumGameOptionPages {
                         .build())
                 .build());
 
-        if (AngelicaConfig.enableZoom) {
-            groups.add(OptionGroup.createBuilder()
-                .add(Settings.ZOOM_SMOOTH.option)
-                .add(Settings.ZOOM_SMOOTH_SPEED.option)
-                .add(Settings.ZOOM_CINEMATIC.option)
-                .build());
-        }
+        groups.add(OptionGroup.createBuilder()
+            .add(OptionImpl.createBuilder(boolean.class, angelicaOpts)
+                .setName(I18n.format("options.angelica.zoom"))
+                .setTooltip(I18n.format("options.angelica.zoom.tooltip"))
+                .setControl(TickBoxControl::new)
+                .setImpact(OptionImpact.LOW)
+                .setBinding((opts, value) -> AngelicaConfig.enableZoom = value, opts -> AngelicaConfig.enableZoom)
+                .build())
+            .add(Settings.ZOOM_SMOOTH.option)
+            .add(Settings.ZOOM_SMOOTH_SPEED.option)
+            .add(Settings.ZOOM_CINEMATIC.option)
+            .build());
 
         groups.add(OptionGroup.createBuilder()
                 .add(OptionImpl.createBuilder(boolean.class, angelicaOpts)
