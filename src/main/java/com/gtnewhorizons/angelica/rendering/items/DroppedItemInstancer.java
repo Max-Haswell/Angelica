@@ -16,6 +16,7 @@ import com.gtnewhorizons.angelica.rendering.tesr.BatchEligibility;
 import com.gtnewhorizons.angelica.rendering.tesr.EntityMaterials;
 import com.gtnewhorizons.angelica.rendering.tesr.GlintCapture;
 import com.gtnewhorizons.angelica.rendering.tesr.ModelPartBatcher;
+import com.gtnewhorizons.angelica.rendering.tesr.TesrBatchRenderer;
 import com.gtnewhorizons.angelica.rendering.tesr.EntityShadowReplay;
 import com.gtnewhorizons.angelica.rendering.tesr.FlattenedItemLighting;
 import com.gtnewhorizons.angelica.rendering.tesr.TemplateBuffer;
@@ -95,9 +96,14 @@ public final class DroppedItemInstancer {
     }
 
     private static boolean glintEligible(ItemStack stack) {
+        // Items rendered inside a TESR pass (mods' fake floating items: EnderIO obelisk
+        // rods, Thaumcraft pedestal items - upstream #674) must not be instanced: the
+        // instanced replay misplaces them (their transforms are applied TESR-side, on top
+        // of a world-less dummy EntityItem). Fall back to the vanilla tessellator path,
+        // which the TESR batch captures correctly.
         return stack != null && stack.getItem() != null && ModelPartBatcher.INSTANCE.isActive() && !GLStateManager.isRecordingDisplayList()
             && !TessellatorManager.isCurrentlyCapturing() && !TessellatorManager.shouldInterceptDraw(Tessellator.instance)
-            && !FlattenedItemLighting.applies();
+            && !FlattenedItemLighting.applies() && !TesrBatchRenderer.INSTANCE.inScope();
     }
 
     static TesrMaterial material(ItemStack stack, boolean unfilteredAtlas) {
@@ -217,7 +223,8 @@ public final class DroppedItemInstancer {
     }
 
     public static long directBlock(RenderBlocks rb, Block block, int meta, float brightness) {
-        if (itemsDrawingBlocks != 0 || !ModelPartBatcher.INSTANCE.entitiesActive()) return RUN;
+        // Same TESR-scope exclusion as glintEligible (#674).
+        if (itemsDrawingBlocks != 0 || !ModelPartBatcher.INSTANCE.entitiesActive() || TesrBatchRenderer.INSTANCE.inScope()) return RUN;
         if (!BatchEligibility.batchingAllowed()) return GLSMDraws.drawCalls;
         final TesrMaterial material = EntityMaterials.itemFromCurrentState(false);
         return material != null ? batchBlock(material, rb, block, meta, brightness) : GLSMDraws.drawCalls;
