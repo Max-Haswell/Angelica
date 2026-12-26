@@ -34,8 +34,21 @@ jobs:
       - uses: gradle/actions/setup-gradle@v5
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
+      - name: Probe fork GitHub Packages access
+        run: |
+          body=$(mktemp)
+          code=$(curl -s -o "$body" -w "%{http_code}" -H "Authorization: Bearer ${{ secrets.GITHUB_TOKEN }}" "https://maven.pkg.github.com/max-haswell/lwjgl3ify/com/github/max-haswell/lwjgl3ify/v25/maven-metadata.xml" || true)
+          snippet=$(head -c 300 "$body" | tr '\n' ' ' | sed 's/%/%%/g')
+          echo "::warning::GH Packages v25 maven-metadata HTTP ${code}: ${snippet}"
       - name: Setup the workspace
-        run: ./gradlew --build-cache --info --stacktrace setupCIWorkspace
+        run: |
+          if ! ./gradlew --build-cache --info --stacktrace setupCIWorkspace > setup.log 2>&1; then
+            grep -E "What went wrong|Could not|status code|FAILED|Execution failed" -A 4 setup.log | head -n 60 | while IFS= read -r line; do
+              echo "::error::$(echo "$line" | tr -d '\r' | sed 's/%/%%/g')"
+            done
+            tail -n 40 setup.log
+            exit 1
+          fi
       - name: Compile the mod
         run: |
           if ! ./gradlew --build-cache --info --stacktrace assemble > compile.log 2>&1; then
