@@ -55,8 +55,13 @@ public final class AngelicaClientTweaker implements IFMLLoadingPlugin, IEarlyMix
     public AngelicaClientTweaker() {
         Launch.classLoader.addTransformerExclusion("jss.notfine.asm");
         Launch.classLoader.addTransformerExclusion("com.gtnewhorizons.angelica.loading");
-        Launch.classLoader.addTransformerExclusion("com.gtnewhorizons.angelica.glsm.GLStateManager");
-        Launch.classLoader.addTransformerExclusion("com.gtnewhorizons.angelica.glsm.GLSM");
+        // NOTE: deliberately no transformer exclusion for glsm classes here. LaunchWrapper
+        // exclusions apply to every transformer, including LWJGL3ify's lwjgl redirect, which
+        // must remap glsm like any other mod (glsm is not Lwjgl3ify-Aware; see
+        // EcosystemNarrowRules.LWJGL3IFY_EXCLUSIONS_SHARED). Excluding GLStateManager/GLSM*
+        // left their org/lwjgl references unmapped, so they linked against LWJGL3ify's stub
+        // classes and crashed on startup. Angelica's own redirector already skips the whole
+        // glsm package through GLSMRedirector core exclusions, so these entries were redundant.
 
         final boolean rfbLoaded = Launch.blackboard.getOrDefault("angelica.rfbPluginLoaded", Boolean.FALSE) == Boolean.TRUE;
         if (rfbLoaded) {
