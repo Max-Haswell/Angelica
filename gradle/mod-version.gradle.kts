@@ -1,5 +1,8 @@
 // Replaces GTNHGradle's GitVersionModule (gtnh.modules.gitVersion = false): same version format, but only
-// x.y.z[-suffix] tags count, so companion tags (moltenvk-v*, tracy-v*, ...) on master never become the mod version.
+// x.y.z[-suffix] tags and simple v-prefixed tags (v1, v2, ...) count, so companion tags
+// (moltenvk-v*, tracy-v*, ...) on master never become the mod version. This fork versions
+// releases with plain tags like v1 (not v1.0.0); at the exact tag the mod version is the tag
+// itself, matching what the release workflow passes via the VERSION environment variable.
 
 fun git(vararg args: String): String? = try {
     val exec = providers.exec {
@@ -13,7 +16,11 @@ fun git(vararg args: String): String? = try {
 }
 
 fun gitVersion(): String {
-    val described = git("describe", "--tags", "--long", "--first-parent", "--abbrev=7", "--match=[0-9]*.[0-9]*.[0-9]*", "HEAD")
+    // Fork-style plain tags first (v1, v2, ...): companion tags start with the companion
+    // name (moltenvk-v*, tracy-v*, kosmickrisp-v*), so the v[0-9]* pattern cannot match them.
+    val vDescribed = git("describe", "--tags", "--long", "--first-parent", "--abbrev=7", "--match=v[0-9]*", "HEAD")
+    val vMatch = vDescribed?.let { Regex("(v[0-9]+(?:\\.[0-9]+)*)-([0-9]+)-g[0-9a-f]+").matchEntire(it) }
+    val described = if (vMatch != null) vDescribed else git("describe", "--tags", "--long", "--first-parent", "--abbrev=7", "--match=[0-9]*.[0-9]*.[0-9]*", "HEAD")
     val match = described?.let { Regex("(.*)-([0-9]+)-g[0-9a-f]+").matchEntire(it) }
     val tag = match?.groupValues?.get(1)
     val distance = match?.groupValues?.get(2)?.toInt() ?: 0

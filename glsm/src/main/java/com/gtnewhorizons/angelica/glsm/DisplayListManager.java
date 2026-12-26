@@ -1100,8 +1100,7 @@ public class DisplayListManager {
                 compiled = new CompiledDisplayList(commandBuffer.finish(), complexObjects, compiledBuffers, indexedBatches, GLStateManager.ctx());
                 currentRecorder = null;
             } catch (Exception e) {
-                GLStateManager.LOGGER.error("Encountered a fatal issue while trying to compile a display list.");
-                e.printStackTrace();
+                GLStateManager.LOGGER.error("Encountered a fatal issue while trying to compile a display list.", e);
                 commandBuffer.delete();
                 currentRecorder = null;
                 if (compiledBuffers != null) {
