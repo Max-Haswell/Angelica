@@ -21,6 +21,7 @@ public class ScrollBarComponent extends AbstractWidget {
     @Getter
     private int offset = 0;
     private boolean isDragging;
+    private double scrollRemainder;
 
     private Dim2i scrollThumb = null;
     private int scrollThumbClickOffset;
@@ -107,8 +108,13 @@ public class ScrollBarComponent extends AbstractWidget {
     public boolean mouseScrolled(double mouseX, double mouseY, double amount) {
         if (this.dim.containsCursor(mouseX, mouseY) || this.extendedScrollArea != null && this.extendedScrollArea.containsCursor(mouseX, mouseY)) {
             if (this.offset <= this.maxScrollBarOffset && this.offset >= 0) {
-                int value = (int) (this.offset - amount * SCROLL_OFFSET);
-                this.setOffset(value);
+                // amount is in raw mouse-wheel units (120 per notch); normalize it
+                // so one notch scrolls by SCROLL_OFFSET pixels instead of 120x that.
+                // The fractional remainder makes fine-grained wheels accumulate.
+                double total = -amount / 120.0 * SCROLL_OFFSET + this.scrollRemainder;
+                int whole = (int) total;
+                this.scrollRemainder = total - whole;
+                this.setOffset(this.offset + whole);
                 return true;
             }
         }
