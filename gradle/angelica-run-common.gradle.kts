@@ -13,8 +13,8 @@ tasks.withType<DowngradeFiles>().configureEach {
 
 configurations.all {
     resolutionStrategy.dependencySubstitution {
-        substitute(module("com.github.GTNewHorizons:lwjgl3ify"))
-            .using(module("com.github.GTNewHorizons:lwjgl3ify:${libs.versions.lwjgl3ify.get()}"))
+        substitute(module("com.github.GTNewHorizons:lwjgl3ify"), module("com.github.max-haswell:lwjgl3ify"))
+            .using(module("com.github.max-haswell:lwjgl3ify:${libs.versions.lwjgl3ify.get()}"))
     }
 }
 

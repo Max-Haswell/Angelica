@@ -10,7 +10,7 @@ launchwrapper = "1.12"
 lwjgl3 = "3.4.3"
 # Must equal the LWJGL release shipped by lwjgl3ify. Do not bump without bumping lwjgl3ify.
 lwjgl3Release = "3.4.3"
-lwjgl3ify = "3.1.1"
+lwjgl3ify = "v25"
 
 vulkanSdk = "1.4.363.1"
 
@@ -83,7 +83,7 @@ lwjgl3-vulkan = { module = "org.lwjgl:lwjgl-vulkan", version.ref = "lwjgl3Releas
 
 # Consumed with an explicit :dev / :universal / :downgraded-8 classifier at the call site.
 gtnhlib = { module = "com.github.GTNewHorizons:GTNHLib", version.ref = "gtnhlib" }
-lwjgl3ify = { module = "com.github.GTNewHorizons:lwjgl3ify", version.ref = "lwjgl3ify" }
+lwjgl3ify = { module = "com.github.max-haswell:lwjgl3ify", version.ref = "lwjgl3ify" }
 retrofuturabootstrap = { module = "com.gtnewhorizons.retrofuturabootstrap:RetroFuturaBootstrap", version.ref = "retroFuturaBootstrap" }
 jvmdowngrader-java-api = { module = "xyz.wagyourtail.jvmdowngrader:jvmdowngrader-java-api", version.ref = "jvmDowngrader" }
 

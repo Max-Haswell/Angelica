@@ -47,6 +47,27 @@ configurations.all {
     exclude(group = "com.github.GTNewHorizons", module = "Angelica")
 }
 
+// LWJGL3ify is consumed from our fork's GitHub Packages (Max-Haswell/LWJGL3ify
+// releases), not from GTNH Nexus. Token comes from GITHUB_TOKEN env (CI) or
+// the gpr.user/gpr.key gradle properties (local development).
+allprojects {
+    repositories {
+        maven {
+            name = "GitHubPackagesLWJGL3ify"
+            url = uri("https://maven.pkg.github.com/max-haswell/lwjgl3ify")
+            content { includeGroup("com.github.max-haswell") }
+            credentials {
+                username = providers.environmentVariable("GITHUB_ACTOR").orNull
+                    ?: providers.gradleProperty("gpr.user").orNull
+                    ?: "x-access-token"
+                val ghToken = providers.environmentVariable("GITHUB_TOKEN").orNull
+                    ?: providers.gradleProperty("gpr.key").orNull
+                if (ghToken != null) password = ghToken
+            }
+        }
+    }
+}
+
 val osName = System.getProperty("os.name").lowercase()
 val isMacOs = org.gradle.internal.os.OperatingSystem.current().isMacOsX
 val isMacOsArm64 = isMacOs && System.getProperty("os.arch") == "aarch64"
