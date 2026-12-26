@@ -13,6 +13,22 @@ jobs:
     uses: GTNewHorizons/GTNH-Actions-Workflows/.github/workflows/release-tags.yml@master
     secrets: inherit
 
+  prune-release-assets:
+    needs: [release-tags]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+      - name: Keep only Angelica-<tag>.jar in the release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: bash .github/scripts/prune-release-assets.sh
+
   notify-discord:
     needs: [release-tags]
     runs-on: ubuntu-24.04
