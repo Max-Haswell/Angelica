@@ -7,7 +7,6 @@ import com.gtnewhorizons.angelica.glsm.backend.BackendManager;
 import com.gtnewhorizons.angelica.glsm.backend.RenderBackend;
 import com.gtnewhorizons.angelica.rendering.celeritas.MultiDrawModeResolver;
 import me.jellysquid.mods.sodium.client.gui.options.named.MultiDrawMode;
-import org.lwjgl.opengl.ContextCapabilities;
 
 public final class GpuCulling {
 
@@ -41,8 +40,7 @@ public final class GpuCulling {
         if (!backend.supportsGpuDrivenCulling()) return Availability.NO_BACKEND_COMPUTE;
         if (MultiDrawModeResolver.resolve() != MultiDrawMode.INDIRECT) return Availability.MULTI_DRAW_NOT_INDIRECT;
 
-        final ContextCapabilities caps = GLStateManager.capabilities;
-        if (caps == null || !caps.OpenGL42) return Availability.NO_GL42;
+        if (!GLStateManager.hasOpenGL42()) return Availability.NO_GL42;
         if (!RenderSystem.supportsSSBO()) return Availability.NO_SSBO;
         if (!RenderSystem.supportsMultiDrawIndirect()) return Availability.NO_MULTI_DRAW_INDIRECT;
         return Availability.AVAILABLE;

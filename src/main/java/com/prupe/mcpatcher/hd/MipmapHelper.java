@@ -49,10 +49,10 @@ public class MipmapHelper {
     private static final Map<String, Boolean> mipmapType = new HashMap<>();
 
     static {
-        mipmapSupported = GLStateManager.capabilities.OpenGL12;
+        mipmapSupported = GLStateManager.hasOpenGL12();
         useMipmap = mipmapSupported && mipmapEnabled && maxMipmapLevel > 0;
 
-        anisoSupported = GLStateManager.capabilities.GL_EXT_texture_filter_anisotropic;
+        anisoSupported = GLStateManager.hasGLEXTTextureFilterAnisotropic();
         if (anisoSupported) {
             anisoMax = (int) GLSMQueries.glGetFloat(EXTTextureFilterAnisotropic.GL_MAX_TEXTURE_MAX_ANISOTROPY_EXT);
             checkGLError("glGetFloat(GL_MAX_TEXTURE_MAX_ANISOTROPY_EXT)");
@@ -61,7 +61,7 @@ public class MipmapHelper {
             anisoMax = anisoLevel = 1;
         }
 
-        lodSupported = GLStateManager.capabilities.GL_EXT_texture_lod_bias;
+        lodSupported = GLStateManager.hasGLEXTTextureLodBias();
         if (lodSupported) {
             lodBias = MCPatcherForgeConfig.ExtendedHD.lodBias;
         } else {

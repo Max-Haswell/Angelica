@@ -159,7 +159,7 @@ public class SodiumGameOptions {
         final int cpuRenderAheadLimit = this.performance.cpuRenderAheadLimit;
         final MultiDrawMode multiDrawMode = this.advanced.multiDrawMode;
 
-        if (!GLStateManager.capabilities.OpenGL32) {
+        if (!GLStateManager.hasOpenGL32()) {
             this.performance.cpuRenderAheadLimit = 0;
         }
         if (this.advanced.multiDrawMode == MultiDrawMode.INDIRECT && !MultiDrawModeResolver.indirectSupported()) {

@@ -478,7 +478,7 @@ public final class GLSMVertexInput {
         final boolean separateFormat = RENDER_BACKEND.supportsSeparateVertexFormat();
         maxVertexAttribBindings = separateFormat ? Math.min(RENDER_BACKEND.getInteger(GL43.GL_MAX_VERTEX_ATTRIB_BINDINGS), VAOManager.MAX_BINDINGS) : VAOManager.MAX_BINDINGS;
         maxVertexAttribRelativeOffset = separateFormat ? RENDER_BACKEND.getInteger(GL43.GL_MAX_VERTEX_ATTRIB_RELATIVE_OFFSET) : MIN_MAX_VERTEX_ATTRIB_RELATIVE_OFFSET;
-        checksVertexAttribStride = GLStateManager.capabilities.OpenGL44;
+        checksVertexAttribStride = GLStateManager.hasOpenGL44();
         maxVertexAttribStride = checksVertexAttribStride ? RENDER_BACKEND.getInteger(GL44.GL_MAX_VERTEX_ATTRIB_STRIDE) : MIN_MAX_VERTEX_ATTRIB_STRIDE;
     }
 

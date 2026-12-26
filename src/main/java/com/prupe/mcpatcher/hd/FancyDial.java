@@ -57,8 +57,8 @@ public class FancyDial {
     private static final double ANGLE_UNSET = Double.MAX_VALUE;
     private static final int NUM_SCRATCH_TEXTURES = 3;
 
-    private static final boolean fboSupported = GLStateManager.capabilities.GL_EXT_framebuffer_object;
-    private static final boolean gl13Supported = GLStateManager.capabilities.OpenGL13;
+    private static final boolean fboSupported = GLStateManager.hasGLEXTFramebufferObject();
+    private static final boolean gl13Supported = GLStateManager.hasOpenGL13();
     private static final boolean enableCompass = MCPatcherForgeConfig.ExtendedHD.fancyCompass;
     private static final boolean enableClock = MCPatcherForgeConfig.ExtendedHD.fancyClock;
     private static final boolean useGL13 = gl13Supported && MCPatcherForgeConfig.ExtendedHD.useGL13;

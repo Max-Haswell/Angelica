@@ -7,7 +7,7 @@ import com.gtnewhorizons.angelica.glsm.GLStateManager;
 
 public class GLAPI {
 
-    private static final boolean useGlBlendFuncSeparate = GLStateManager.capabilities.OpenGL14;
+    private static final boolean useGlBlendFuncSeparate = GLStateManager.hasOpenGL14();
 
     public static void glBindTexture(int texture) {
         if (texture >= 0) {

@@ -5,7 +5,6 @@ import com.gtnewhorizons.angelica.glsm.GLStateManager;
 import com.gtnewhorizons.angelica.glsm.backend.BackendManager;
 import com.gtnewhorizons.angelica.proxy.ClientProxy;
 import me.jellysquid.mods.sodium.client.gui.options.named.MultiDrawMode;
-import org.lwjgl.opengl.ContextCapabilities;
 import org.lwjgl.opengl.GL11;
 
 import java.util.regex.Pattern;
@@ -19,8 +18,7 @@ public final class MultiDrawModeResolver {
     private MultiDrawModeResolver() {}
 
     public static boolean indirectSupported() {
-        final ContextCapabilities caps = GLStateManager.capabilities;
-        return caps != null && (caps.OpenGL43 || caps.GL_ARB_multi_draw_indirect);
+        return GLStateManager.hasOpenGL43() || GLStateManager.hasGLARBMultiDrawIndirect();
     }
 
     public static MultiDrawMode resolve() {
@@ -42,7 +40,7 @@ public final class MultiDrawModeResolver {
 
     private static MultiDrawMode resolveAuto() {
         if (autoMode == null) {
-            if (GLStateManager.capabilities == null) {
+            if (!GLStateManager.hasCapabilities()) {
                 throw new IllegalStateException("Multi-draw mode AUTO resolved before the GL context was initialized");
             }
             autoMode = autoMode(indirectSupported(), GLStateManager.vendorIsAMD(), GLSMQueries.glGetString(GL11.GL_VERSION));

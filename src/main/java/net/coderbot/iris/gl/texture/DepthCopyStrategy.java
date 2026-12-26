@@ -106,7 +106,7 @@ public interface DepthCopyStrategy {
 	}
 
 	static DepthCopyStrategy fastest(boolean combinedStencilRequired) {
-		if (GLStateManager.capabilities.GL_ARB_copy_image) {
+		if (GLStateManager.hasGLARBCopyImage()) {
 			return new Gl43CopyImage();
 		}
 

@@ -494,7 +494,7 @@ public class RenderTargets {
 	}
 
 	private DepthBufferFormat copyDepthFormat() {
-		return GLStateManager.capabilities.GL_ARB_copy_image ? currentDepthFormat : currentDepthFormat.stripStencil();
+		return GLStateManager.hasGLARBCopyImage() ? currentDepthFormat : currentDepthFormat.stripStencil();
 	}
 
 	public int getCurrentWidth() {
