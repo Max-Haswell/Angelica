@@ -43,12 +43,21 @@ abstract public class MixinEntityRenderer {
         return original && ((boolean) Settings.VOID_FOG.option.getStore());
     }
 
+    // Vanilla 1.7.10 EntityRenderer.setupFog glFogf call order (0-based):
+    //   0-2: p == 999 debug branch             7: cloud fog density
+    //   3-6: blindness fog                     8-9: water fog density (10: lava density)
+    //  11-12: void fog (p < 0)                13-14: terrain fog (else branch)
+    //  15-16: doesXZShowFog override
+    // The terrain pair is ordinal 13 (GL_FOG_START) / 14 (GL_FOG_END, var6 = far plane).
+    // These were 14/15, one off: the "near" hook was rewriting the fog END and the
+    // "far" hook the doesXZShowFog START, so the near-distance slider and the void
+    // fog toggle appeared to do nothing (upstream #665, #718).
     @ModifyArg(
         method = "setupFog",
         at = @At(
             value = "INVOKE",
             target = "Lorg/lwjgl/opengl/GL11;glFogf(IF)V",
-            ordinal = 14,
+            ordinal = 13,
             remap = false
         )
     )
