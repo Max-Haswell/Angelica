@@ -38,3 +38,5 @@ while IFS=$'\t' read -r id name; do
     gh api -X DELETE "repos/${REPO}/releases/assets/${id}"
   fi
 done <<<"$assets"
+
+gh release edit "$TAG" --repo "$REPO" --title "Angelica - ${TAG}"
