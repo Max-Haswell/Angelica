@@ -231,7 +231,7 @@ public class GLStateManager {
             GLContextState st = drawableContexts.get(drawable);
             if (st == null) {
                 st = newContext();
-                setDrawableSize(st, Display.getWidth(), Display.getHeight());
+                setDrawableSize(st, displayWidth(), displayHeight());
                 applyStencilBitMask(st, primaryContext().stencilBitMask);
                 drawableContexts.put(drawable, st);
                 final GLContextState[] states = Arrays.copyOf(drawableContextStates, drawableContextStates.length + 1);
@@ -339,6 +339,37 @@ public class GLStateManager {
         }
         if (drawable != null) {
             drawableGL = drawable;
+        }
+    }
+
+    /**
+     * Display size with fallback to the lwjglx display. When the lwjgl3ify
+     * stub wins linkage, LWJGL3's Display.getWidth()/getHeight() throw
+     * UnsupportedOperationException (see initDrawableGL); the lwjglx
+     * Display methods return the real sizes.
+     */
+    private static int displayWidth() {
+        try {
+            return Display.getWidth();
+        } catch (Throwable ignored) {
+            return lwjglxDisplaySize("getWidth");
+        }
+    }
+
+    private static int displayHeight() {
+        try {
+            return Display.getHeight();
+        } catch (Throwable ignored) {
+            return lwjglxDisplaySize("getHeight");
+        }
+    }
+
+    private static int lwjglxDisplaySize(String getter) {
+        try {
+            final Object value = Class.forName("org.lwjglx.opengl.Display").getMethod(getter).invoke(null);
+            return value instanceof Number ? ((Number) value).intValue() : 0;
+        } catch (Throwable ignored) {
+            return 0;
         }
     }
 
@@ -469,8 +500,8 @@ public class GLStateManager {
 
     public static void initialize(GLSMInitConfig config) {
         initConfig = config;
-        final int width = config.getDisplayWidth() > 0 ? config.getDisplayWidth() : Display.getWidth();
-        final int height = config.getDisplayHeight() > 0 ? config.getDisplayHeight() : Display.getHeight();
+        final int width = config.getDisplayWidth() > 0 ? config.getDisplayWidth() : displayWidth();
+        final int height = config.getDisplayHeight() > 0 ? config.getDisplayHeight() : displayHeight();
         preInit(width, height);
         init(config.getPostInitCallback());
     }
