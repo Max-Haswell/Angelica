@@ -8,8 +8,10 @@ import static com.prupe.mcpatcher.ctm.RenderBlockState.TOP_FACE;
 import static com.prupe.mcpatcher.ctm.RenderBlockState.WEST_FACE;
 
 import com.prupe.mcpatcher.MCPatcherUtils;
+import com.prupe.mcpatcher.MCLogger;
 
 public class BlockFaceMatcher {
+    private static final MCLogger logger = MCLogger.getLogger(MCLogger.Category.CONNECTED_TEXTURES);
 
     private final int faces;
 
@@ -51,7 +53,7 @@ public class BlockFaceMatcher {
                     return matcher;
                 }
             } catch (Exception e) {
-                e.printStackTrace();
+                logger.error("Failed to create block face matcher", e);
             }
         }
         return null;

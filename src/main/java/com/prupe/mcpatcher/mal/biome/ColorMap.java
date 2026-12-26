@@ -185,7 +185,7 @@ abstract public class ColorMap implements IColorMap {
             try {
                 return Integer.parseInt(value);
             } catch (NumberFormatException e) {
-                e.printStackTrace();
+                logger.error("Invalid color map value", e);
             }
         } else if (value.equals("fixed")) {
             return FIXED;
@@ -594,7 +594,7 @@ abstract public class ColorMap implements IColorMap {
                         try {
                             biomeX[biome.biomeID] = Float.parseFloat(value);
                         } catch (NumberFormatException e) {
-                            e.printStackTrace();
+                            logger.error("Invalid biome color value", e);
                         }
                     }
                 }

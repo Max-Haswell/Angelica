@@ -78,7 +78,7 @@ class PotionReplacer {
                 }
             }
         } catch (Exception e) {
-            e.printStackTrace();
+            logger.error("Error loading potion replacer", e);
         }
     }
 

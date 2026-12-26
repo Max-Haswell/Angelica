@@ -144,7 +144,7 @@ public class FontUtils {
         try {
             getCharWidthOverrides(filename, charWidthf, isOverride);
         } catch (Exception e) {
-            e.printStackTrace();
+            logger.error("Failed to load font character width overrides", e);
         }
         if (!isOverride[32]) {
             charWidthf[32] = defaultSpaceWidth(charWidthf);

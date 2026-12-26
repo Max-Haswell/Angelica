@@ -90,7 +90,7 @@ public class CustomAnimation implements Comparable<CustomAnimation> {
             try {
                 checkPendingAnimations();
             } catch (Exception e) {
-                e.printStackTrace();
+                logger.error("Failed to check pending animations", e);
                 logger.error("%d remaining animations cleared", pending.size());
                 pending.clear();
             }

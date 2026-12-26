@@ -231,7 +231,7 @@ public class FancyDial {
             }
             instance.finish();
         } catch (Exception e) {
-            e.printStackTrace();
+            logger.error("Failed to initialize FancyDial", e);
         }
         return null;
     }
@@ -422,7 +422,7 @@ public class FancyDial {
             ImageIO.write(image, "png", path);
             logger.info("wrote %dx%d %s", image.getWidth(), image.getHeight(), path.getPath());
         } catch (Exception e) {
-            e.printStackTrace();
+            logger.error("Failed to write FancyDial image", e);
         }
     }
 

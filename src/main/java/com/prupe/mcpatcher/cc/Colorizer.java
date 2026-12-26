@@ -36,7 +36,7 @@ public class Colorizer {
         try {
             reset();
         } catch (Exception e) {
-            e.printStackTrace();
+            logger.error("Failed to reset color settings", e);
         }
         TexturePackChangeHandler.register(new TexturePackChangeHandler(MCPatcherUtils.CUSTOM_COLORS, 2) {
 

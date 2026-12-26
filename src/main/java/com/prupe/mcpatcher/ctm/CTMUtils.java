@@ -123,7 +123,7 @@ public class CTMUtils {
                     } catch (NoClassDefFoundError e) {
                         // nothing
                     } catch (Exception e) {
-                        e.printStackTrace();
+                        logger.error("Failed to clear glass pane renderer", e);
                     }
                     RenderBlocksUtils.blankIcon = null;
                     tileLoader = new TileLoader("textures/blocks", logger);

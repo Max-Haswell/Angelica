@@ -53,13 +53,13 @@ public class NamerMcp extends NamerSrg {
                 }
             }
         } catch (IOException e) {
-            e.printStackTrace();
+            AngelicaClientTweaker.LOGGER.error("Failed to read name mappings", e);
         } finally {
             if (rd != null) {
                 try {
                     rd.close();
                 } catch (IOException e) {
-                    e.printStackTrace();
+                    AngelicaClientTweaker.LOGGER.error("Failed to close name mappings reader", e);
                 }
             }
         }
@@ -102,13 +102,13 @@ public class NamerMcp extends NamerSrg {
                 }
             }
         } catch (IOException e) {
-            e.printStackTrace();
+            AngelicaClientTweaker.LOGGER.error("Failed to read reobfuscation mappings", e);
         } finally {
             if (rd != null) {
                 try {
                     rd.close();
                 } catch (IOException e) {
-                    e.printStackTrace();
+                    AngelicaClientTweaker.LOGGER.error("Failed to close reobfuscation mappings reader", e);
                 }
             }
         }

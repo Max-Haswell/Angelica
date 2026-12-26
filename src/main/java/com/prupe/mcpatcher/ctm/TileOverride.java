@@ -249,7 +249,7 @@ public abstract class TileOverride implements Comparable<TileOverride> {
                         int to = Integer.parseInt(matcher.group(2));
                         loadOverrideIcons(from, to, blankResource);
                     } catch (NumberFormatException e) {
-                        e.printStackTrace();
+                        logger.error("Invalid tile override range", e);
                     }
                 } else {
                     ResourceLocation resource = TileLoader

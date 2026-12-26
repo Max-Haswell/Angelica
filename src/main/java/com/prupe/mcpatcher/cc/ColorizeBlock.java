@@ -135,7 +135,7 @@ public class ColorizeBlock {
         try {
             reset();
         } catch (Exception e) {
-            e.printStackTrace();
+            logger.error("Failed to reset block color settings", e);
         }
     }
 

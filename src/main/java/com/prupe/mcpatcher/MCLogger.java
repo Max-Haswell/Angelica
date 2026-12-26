@@ -64,8 +64,9 @@ public class MCLogger {
                 @Override
                 public String format(LogRecord record) {
                     Level level = record.getLevel();
+                    String result;
                     if (level == Level.CONFIG) {
-                        return record.getMessage();
+                        result = record.getMessage();
                     } else {
                         String message = record.getMessage();
                         StringBuilder prefix = new StringBuilder();
@@ -73,8 +74,15 @@ public class MCLogger {
                             prefix.append("\n");
                             message = message.substring(1);
                         }
-                        return prefix + "[" + MCLogger.this.logPrefix + "/" + level.toString() + "]: " + message;
+                        result = prefix + "[" + MCLogger.this.logPrefix + "/" + level.toString() + "]: " + message;
                     }
+                    Throwable thrown = record.getThrown();
+                    if (thrown != null) {
+                        java.io.StringWriter sw = new java.io.StringWriter();
+                        thrown.printStackTrace(new java.io.PrintWriter(sw));
+                        result += "\n" + sw;
+                    }
+                    return result;
                 }
             };
 
@@ -144,6 +152,25 @@ public class MCLogger {
 
     public void error(String format, Object... params) {
         log(ERROR, format, params);
+    }
+
+    public void log(Level level, Throwable thrown, String format, Object... params) {
+        if (isLoggable(level)) {
+            if (level.intValue() >= FLOOD_LEVEL && !checkFlood()) {
+                return;
+            }
+            LogRecord record = new LogRecord(level, String.format(format, params));
+            record.setThrown(thrown);
+            logger.log(record);
+        }
+    }
+
+    public void severe(String format, Throwable thrown, Object... params) {
+        log(Level.SEVERE, thrown, format, params);
+    }
+
+    public void error(String format, Throwable thrown, Object... params) {
+        log(ERROR, thrown, format, params);
     }
 
     public void warning(String format, Object... params) {

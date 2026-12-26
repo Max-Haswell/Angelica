@@ -47,8 +47,7 @@ public class GeneratedCTMAtlasSprite extends InterpolatedIcon {
             interpolated = anim != null && AngelicaConfig.enableNotFineFeatures && shouldInterpolate(iresource);
             loadSprite(new BufferedImage[]{img, null, null, null, null}, anim, aniFiltering);
         }catch (Exception exception){
-            CTMUtils.logger.error("Error loading sprite for " + location);
-            exception.printStackTrace();
+            CTMUtils.logger.error("Error loading sprite for %s", exception, location);
             return true;
         }
         return false;

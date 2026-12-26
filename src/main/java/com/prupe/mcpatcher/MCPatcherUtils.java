@@ -204,7 +204,7 @@ public class MCPatcherUtils {
             try {
                 closeable.close();
             } catch (IOException e) {
-                e.printStackTrace();
+                log.error("Failed to close stream", e);
             }
         }
     }
@@ -219,7 +219,7 @@ public class MCPatcherUtils {
             try {
                 zip.close();
             } catch (IOException e) {
-                e.printStackTrace();
+                log.error("Failed to close zip file", e);
             }
         }
     }

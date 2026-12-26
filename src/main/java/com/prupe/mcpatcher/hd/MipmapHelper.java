@@ -279,7 +279,7 @@ public class MipmapHelper {
         final int error = GLSMQueries.glGetError();
         if (error != 0) {
             final String message = GLU.gluErrorString(error) + ": " + String.format(format, params);
-            new RuntimeException(message).printStackTrace();
+            logger.error("%s", new RuntimeException(message), message);
         }
     }
 }

@@ -10,8 +10,10 @@ import com.prupe.mcpatcher.mal.biome.BiomeAPI;
 import com.prupe.mcpatcher.mal.biome.ColorUtils;
 import com.prupe.mcpatcher.mal.resource.PropertiesFile;
 import com.prupe.mcpatcher.mal.resource.TexturePackAPI;
+import com.prupe.mcpatcher.MCLogger;
 
 public class ColorizeEntity {
+    private static final MCLogger logger = MCLogger.getLogger(MCLogger.Category.CUSTOM_COLORS);
 
     private static final ResourceLocation LAVA_DROP_COLORS = TexturePackAPI
         .newMCPatcherResourceLocation("colormap/lavadrop.png");
@@ -47,7 +49,7 @@ public class ColorizeEntity {
         try {
             reset();
         } catch (Exception e) {
-            e.printStackTrace();
+            logger.error("Failed to reset entity color settings", e);
         }
     }
 

@@ -127,7 +127,7 @@ public class TexturePackAPI {
             }
             return !Arrays.equals(IOUtils.toByteArray(jar), IOUtils.toByteArray(pack));
         } catch (IOException e) {
-            e.printStackTrace();
+            logger.error("Failed to compare texture pack contents", e);
         } finally {
             MCPatcherUtils.close(jar);
             MCPatcherUtils.close(pack);
@@ -145,8 +145,7 @@ public class TexturePackAPI {
             try {
                 image = ImageIO.read(input);
             } catch (IOException e) {
-                logger.error("could not read %s", resource);
-                e.printStackTrace();
+                logger.error("could not read %s", e, resource);
             } finally {
                 MCPatcherUtils.close(input);
             }
@@ -172,8 +171,7 @@ public class TexturePackAPI {
                     return true;
                 }
             } catch (IOException e) {
-                logger.error("could not read %s", resource);
-                e.printStackTrace();
+                logger.error("could not read %s", e, resource);
             } finally {
                 MCPatcherUtils.close(input);
             }

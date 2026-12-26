@@ -16,8 +16,10 @@ import net.minecraft.nbt.NBTTagString;
 
 import jss.notfine.util.NBTTagCompoundExpansion;
 import jss.notfine.util.NBTTagListExpansion;
+import com.prupe.mcpatcher.MCLogger;
 
 abstract public class NBTRule {
+    private static final MCLogger logger = MCLogger.getLogger(MCLogger.Category.TEXTURE_PACK);
 
     public static final String NBT_RULE_PREFIX = "nbt.";
     public static final String NBT_RULE_SEPARATOR = ".";
@@ -48,7 +50,7 @@ abstract public class NBTRule {
                 return new Exact(tag, value);
             }
         } catch (Exception e) {
-            e.printStackTrace();
+            logger.error("Failed to parse NBT rule", e);
             return null;
         }
     }

@@ -18,8 +18,10 @@ import com.gtnewhorizons.angelica.glsm.GLSMQueries;
 import com.prupe.mcpatcher.mal.resource.BlendMethod;
 import com.prupe.mcpatcher.mal.resource.PropertiesFile;
 import com.prupe.mcpatcher.mal.resource.TexturePackAPI;
+import com.prupe.mcpatcher.MCLogger;
 
 final class Enchantment extends OverrideBase {
+    private static final MCLogger logger = MCLogger.getLogger(MCLogger.Category.CUSTOM_ITEM_TEXTURES);
 
     private static final float ITEM_2D_THICKNESS = 0.0625f;
 
@@ -105,7 +107,7 @@ final class Enchantment extends OverrideBase {
                 armorScaleY = Float.parseFloat(valueY);
                 armorScaleSet = true;
             } catch (NumberFormatException e) {
-                e.printStackTrace();
+                logger.error("Invalid enchantment armor scale value", e);
             }
         }
     }

@@ -76,8 +76,7 @@ abstract public class TexturePackChangeHandler implements Comparable<TexturePack
                     logger.info("initializing %s...", handler.name);
                     handler.initialize();
                 } catch (Exception e) {
-                    e.printStackTrace();
-                    logger.severe("%s initialization failed", handler.name);
+                    logger.severe("%s initialization failed", e, handler.name);
                 }
             }
             handlers.add(handler);
@@ -94,8 +93,7 @@ abstract public class TexturePackChangeHandler implements Comparable<TexturePack
                     logger.info("refreshing %s...", handler.name);
                     handler.refresh();
                 } catch (Exception e) {
-                    e.printStackTrace();
-                    logger.severe("%s refresh failed", handler.name);
+                    logger.severe("%s refresh failed", e, handler.name);
                 }
             }
         }
@@ -131,8 +129,7 @@ abstract public class TexturePackChangeHandler implements Comparable<TexturePack
                 logger.info("refreshing %s (pre)...", handler.name);
                 handler.beforeChange();
             } catch (Exception e) {
-                e.printStackTrace();
-                logger.severe("%s.beforeChange failed", handler.name);
+                logger.severe("%s.beforeChange failed", e, handler.name);
             }
         }
 
@@ -153,8 +150,7 @@ abstract public class TexturePackChangeHandler implements Comparable<TexturePack
                 logger.info("refreshing %s (post)...", handler.name);
                 handler.afterChange();
             } catch (Exception e) {
-                e.printStackTrace();
-                logger.severe("%s.afterChange failed", handler.name);
+                logger.severe("%s.afterChange failed", e, handler.name);
             }
         }
 
@@ -163,8 +159,7 @@ abstract public class TexturePackChangeHandler implements Comparable<TexturePack
             try {
                 handler.afterChange2();
             } catch (Exception e) {
-                e.printStackTrace();
-                logger.severe("%s.afterChange2 failed", handler.name);
+                logger.severe("%s.afterChange2 failed", e, handler.name);
             }
         }
 

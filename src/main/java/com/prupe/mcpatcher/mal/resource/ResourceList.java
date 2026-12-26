@@ -108,7 +108,7 @@ public class ResourceList {
                 zipFile = new ZipFile(jar);
                 scanZipFile(zipFile);
             } catch (Exception e) {
-                e.printStackTrace();
+                logger.error("Failed to scan resource pack file", e);
             } finally {
                 MCPatcherUtils.close(zipFile);
             }

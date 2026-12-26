@@ -23,8 +23,10 @@ import com.prupe.mcpatcher.mal.resource.PropertiesFile;
 import com.prupe.mcpatcher.mal.resource.TexturePackAPI;
 
 import jss.notfine.config.MCPatcherForgeConfig;
+import com.prupe.mcpatcher.MCLogger;
 
 public class ColorizeWorld {
+    private static final MCLogger logger = MCLogger.getLogger(MCLogger.Category.CUSTOM_COLORS);
 
     private static final int fogBlendRadius = MCPatcherForgeConfig.CustomColors.fogBlendRadius;
 
@@ -64,7 +66,7 @@ public class ColorizeWorld {
         try {
             reset();
         } catch (Exception e) {
-            e.printStackTrace();
+            logger.error("Failed to reset world color settings", e);
         }
     }
 

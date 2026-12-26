@@ -103,7 +103,7 @@ public class SodiumGameOptionPages {
                         try {
                             Iris.getIrisConfig().save();
                         } catch (IOException e) {
-                            e.printStackTrace();
+                            Iris.logger.error("Failed to save Iris config", e);
                         }
                     },
                     options -> IrisVideoSettings.getOverriddenShadowDistance(IrisVideoSettings.shadowDistance))

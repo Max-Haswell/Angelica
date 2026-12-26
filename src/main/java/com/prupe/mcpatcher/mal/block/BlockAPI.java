@@ -21,8 +21,10 @@ import com.prupe.mcpatcher.mal.resource.TexturePackAPI;
 
 import cpw.mods.fml.common.registry.FMLControlledNamespacedRegistry;
 import cpw.mods.fml.common.registry.GameData;
+import com.prupe.mcpatcher.MCLogger;
 
 public class BlockAPI {
+    private static final MCLogger logger = MCLogger.getLogger(MCLogger.Category.TEXTURE_PACK);
 
     @SuppressWarnings("unchecked")
     BlockAPI(FMLControlledNamespacedRegistry<Block> registry) {
@@ -47,7 +49,7 @@ public class BlockAPI {
                     }
                 }
             } catch (IOException e) {
-                e.printStackTrace();
+                logger.error("Failed to write block API output file", e);
             } finally {
                 MCPatcherUtils.close(ps);
             }

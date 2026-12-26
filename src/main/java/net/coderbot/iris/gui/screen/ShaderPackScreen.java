@@ -808,7 +808,7 @@ public class ShaderPackScreen extends GuiScreen implements HudHideable {
                     Runtime.getRuntime().exec(new String[] { "/usr/bin/open", uri.toString() });
                     return;
                 } catch (IOException e) {
-                    e.printStackTrace();
+                    AngelicaMod.LOGGER.error("Failed to open URL with system handler (/usr/bin/open)", e);
                 }
             }
             case WINDOWS -> {
@@ -816,7 +816,7 @@ public class ShaderPackScreen extends GuiScreen implements HudHideable {
                     Runtime.getRuntime().exec(new String[] { "rundll32", "url.dll,FileProtocolHandler", uri.toString() });
                     return;
                 } catch (IOException e) {
-                    e.printStackTrace();
+                    AngelicaMod.LOGGER.error("Failed to open URL with system handler (rundll32)", e);
                 }
             }
             case LINUX -> {
@@ -824,7 +824,7 @@ public class ShaderPackScreen extends GuiScreen implements HudHideable {
                     Runtime.getRuntime().exec(new String[] { "xdg-open", uri.toString() });
                     return;
                 } catch (IOException e) {
-                    e.printStackTrace();
+                    AngelicaMod.LOGGER.error("Failed to open URL with system handler (xdg-open)", e);
                 }
             }
             default -> {
@@ -837,7 +837,7 @@ public class ShaderPackScreen extends GuiScreen implements HudHideable {
             final Object getDesktop = aClass.getMethod("getDesktop").invoke(null);
             aClass.getMethod("browse", URI.class).invoke(getDesktop, uri);
         } catch (Exception e) {
-            e.printStackTrace();
+            AngelicaMod.LOGGER.warn("Failed to open URL via java.awt.Desktop, falling back to system class", e);
             openViaSystemClass = true;
         }
 

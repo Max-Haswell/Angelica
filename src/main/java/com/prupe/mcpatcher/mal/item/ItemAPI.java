@@ -10,8 +10,10 @@ import net.minecraft.item.Item;
 import com.prupe.mcpatcher.MCPatcherUtils;
 
 import cpw.mods.fml.common.registry.GameData;
+import com.prupe.mcpatcher.MCLogger;
 
 public class ItemAPI {
+    private static final MCLogger logger = MCLogger.getLogger(MCLogger.Category.TEXTURE_PACK);
 
     @SuppressWarnings("unchecked")
     ItemAPI() {
@@ -39,7 +41,7 @@ public class ItemAPI {
                     }
                 }
             } catch (IOException e) {
-                e.printStackTrace();
+                logger.error("Failed to write item API output file", e);
             } finally {
                 MCPatcherUtils.close(ps);
             }

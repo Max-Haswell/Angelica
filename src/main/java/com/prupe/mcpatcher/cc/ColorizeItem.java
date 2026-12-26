@@ -37,7 +37,7 @@ public class ColorizeItem {
         try {
             reset();
         } catch (Exception e) {
-            e.printStackTrace();
+            logger.error("Failed to reset item color settings", e);
         }
     }
 

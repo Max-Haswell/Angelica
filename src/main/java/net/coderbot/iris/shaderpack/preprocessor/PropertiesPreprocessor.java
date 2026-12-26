@@ -58,7 +58,7 @@ public class PropertiesPreprocessor {
 				try {
 					pp.addMacro(name, value);
 				} catch (LexerException e) {
-					e.printStackTrace();
+					Iris.logger.error("Failed to add shader property macro", e);
 				}
 			});
 
@@ -82,7 +82,7 @@ public class PropertiesPreprocessor {
 		try {
 			addDefines(preprocessor, environmentDefines);
 		} catch (LexerException e) {
-			e.printStackTrace();
+			Iris.logger.error("Failed to add environment shader property macro", e);
 		}
 
 		return process(preprocessor, source);

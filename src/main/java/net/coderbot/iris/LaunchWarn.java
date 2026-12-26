@@ -9,6 +9,8 @@ import java.io.IOException;
 import java.net.URI;
 
 public class LaunchWarn {
+
+	private static final IrisLogging LOGGER = new IrisLogging("Iris");
 	public static void main(String[] args) {
 		// TODO: make this translatable
 		String message = "This file is the Fabric version of Iris, meant to be installed as a mod. Would you like to get the Iris Installer instead?";
@@ -29,7 +31,7 @@ public class LaunchWarn {
 					try {
 						Desktop.getDesktop().browse(URI.create("https://irisshaders.net"));
 					} catch (IOException e) {
-						e.printStackTrace();
+						LOGGER.error("Failed to open Iris installer page in browser", e);
 					}
 				}
 			} else {

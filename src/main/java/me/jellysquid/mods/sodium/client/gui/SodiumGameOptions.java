@@ -250,7 +250,7 @@ public class SodiumGameOptions {
                     Iris.getIrisConfig().save();
                 }
             } catch (IOException e) {
-                e.printStackTrace();
+                AngelicaMod.LOGGER.error("Failed to save Iris config", e);
             }
         }
     }
