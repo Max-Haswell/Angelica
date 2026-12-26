@@ -307,6 +307,19 @@ public class GLStateManager {
     // Reference to DrawableGL (main display context) - works with both FML and BLS splash
     @Setter private static volatile Drawable drawableGL = null;
 
+    /**
+     * Registers the display Drawable as the main drawable. Called from the
+     * OpenGlHelper mixin, which compiles against lwjgl3ify's stub Display
+     * (getDrawable() returns the lwjglx Drawable type) while this class
+     * compiles against LWJGL3's org.lwjgl.opengl.Drawable; calling the
+     * Lombok setter from the mixin fails linkage at runtime with
+     * NoSuchMethodError. Taking no Drawable parameter here keeps the call
+     * independent of the contested type.
+     */
+    public static void initDrawableGL() {
+        drawableGL = Display.getDrawable();
+    }
+
     private static final ReentrantLock DRAW_LOCK = new ReentrantLock();
 
     public static boolean acquireDrawLock() {
