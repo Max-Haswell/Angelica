@@ -43,6 +43,34 @@ abstract public class MixinEntityRenderer {
         return original && ((boolean) Settings.VOID_FOG.option.getStore());
     }
 
+    // Water fog density (ordinal 8 = water-breathing branch, 9 = normal water):
+    // with the WATER_FOG setting off, zero density disables underwater fog (#510).
+    @ModifyArg(
+        method = "setupFog",
+        at = @At(
+            value = "INVOKE",
+            target = "Lorg/lwjgl/opengl/GL11;glFogf(IF)V",
+            ordinal = 8,
+            remap = false
+        )
+    )
+    private float notFine$waterFogDensityBreathing(float value) {
+        return (Boolean) Settings.WATER_FOG.option.getStore() ? value : 0.0F;
+    }
+
+    @ModifyArg(
+        method = "setupFog",
+        at = @At(
+            value = "INVOKE",
+            target = "Lorg/lwjgl/opengl/GL11;glFogf(IF)V",
+            ordinal = 9,
+            remap = false
+        )
+    )
+    private float notFine$waterFogDensity(float value) {
+        return (Boolean) Settings.WATER_FOG.option.getStore() ? value : 0.0F;
+    }
+
     // Vanilla 1.7.10 EntityRenderer.setupFog glFogf call order (0-based):
     //   0-2: p == 999 debug branch             7: cloud fog density
     //   3-6: blindness fog                     8-9: water fog density (10: lava density)
