@@ -20,6 +20,7 @@ import org.spongepowered.asm.lib.tree.TypeInsnNode;
 import org.spongepowered.asm.lib.tree.VarInsnNode;
 
 import java.util.List;
+import java.util.Locale;
 
 public class StacksOnStacksTransformer implements IClassTransformer {
 
@@ -73,7 +74,7 @@ public class StacksOnStacksTransformer implements IClassTransformer {
             new FieldInsnNode(
                 Opcodes.PUTFIELD,
                 "com/tierzero/stacksonstacks/client/render/RenderTilePile",
-                type.toLowerCase() + "Render",
+                type.toLowerCase(Locale.ROOT) + "Render",
                 "Lcom/tierzero/stacksonstacks/client/render/PileRender;"));
         list.add(end);
         return list;

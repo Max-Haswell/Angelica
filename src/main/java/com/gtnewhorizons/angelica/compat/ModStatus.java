@@ -65,10 +65,11 @@ public class ModStatus {
             final var OG_BG2_VER = new DefaultArtifactVersion("1.7.10");
             final var NH_BG2_VER = new DefaultArtifactVersion("1.2.0");
 
-            @SuppressWarnings("DataFlowIssue")
-            var battlegearVersion = LoadControllerHelper.getOwningMod(Battlegear.class).getProcessedVersion();
+            final var owningMod = LoadControllerHelper.getOwningMod(Battlegear.class);
+            final var battlegearVersion = owningMod == null ? null : owningMod.getProcessedVersion();
             // We can be sure the NH version will never be 1.7.10, because that garbage got archived.
-            isBattlegearLoaded = battlegearVersion.compareTo(OG_BG2_VER) != 0 && battlegearVersion.compareTo(NH_BG2_VER) >= 0;
+            isBattlegearLoaded = battlegearVersion != null
+                && battlegearVersion.compareTo(OG_BG2_VER) != 0 && battlegearVersion.compareTo(NH_BG2_VER) >= 0;
         }
 
         isNEIDMetadataExtended = false;

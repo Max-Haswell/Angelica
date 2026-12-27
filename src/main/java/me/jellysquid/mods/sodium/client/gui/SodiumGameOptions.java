@@ -24,12 +24,13 @@ import net.minecraft.client.renderer.texture.TextureMap;
 import net.minecraft.util.MathHelper;
 import org.embeddedt.embeddium.impl.render.chunk.occlusion.AsyncOcclusionMode;
 
-import java.io.FileReader;
 import java.io.IOException;
 import java.io.Reader;
 import java.lang.reflect.Modifier;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Locale;
 
 public class SodiumGameOptions {
     private static final int CONFIG_VERSION = 1;
@@ -128,7 +129,7 @@ public class SodiumGameOptions {
         boolean resaveConfig = true;
 
         if (Files.exists(path)) {
-            try (FileReader reader = new FileReader(path.toFile())) {
+            try (Reader reader = Files.newBufferedReader(path, StandardCharsets.UTF_8)) {
                 config = read(reader);
             } catch (IOException e) {
                 throw new RuntimeException("Could not parse config", e);
@@ -177,6 +178,9 @@ public class SodiumGameOptions {
 
     static SodiumGameOptions read(Reader reader) {
         final SodiumGameOptions config = GSON.fromJson(reader, SodiumGameOptions.class);
+        if (config == null) {
+            throw new JsonSyntaxException("Configuration must be a JSON object");
+        }
         config.normalize();
         return config;
     }
@@ -231,7 +235,7 @@ public class SodiumGameOptions {
     }
 
     private static boolean isMacOS() {
-        return System.getProperty("os.name", "").toLowerCase().contains("mac");
+        return System.getProperty("os.name", "").toLowerCase(Locale.ROOT).contains("mac");
     }
 
     public void writeChanges() throws IOException {

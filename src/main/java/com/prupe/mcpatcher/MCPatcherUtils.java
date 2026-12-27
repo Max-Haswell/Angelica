@@ -16,6 +16,7 @@ import net.minecraft.launchwrapper.Launch;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
+import java.util.Locale;
 
 /**
  * Collection of static methods available to mods at runtime.
@@ -144,7 +145,7 @@ public class MCPatcherUtils {
         if (properties != null) {
             String value = properties.getProperty(key, "")
                 .trim()
-                .toLowerCase();
+                .toLowerCase(Locale.ROOT);
             if (!value.isEmpty()) {
                 return Boolean.parseBoolean(value);
             }

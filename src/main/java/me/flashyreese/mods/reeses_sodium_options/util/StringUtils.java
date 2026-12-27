@@ -5,6 +5,7 @@ import me.jellysquid.mods.sodium.client.gui.options.OptionPage;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 public class StringUtils {
     // Levenshtein distance: Calculates the number of edits (insertion, deletion, substitution) needed to transform one string into another.
@@ -34,12 +35,12 @@ public class StringUtils {
 
     public static List<Option<?>> fuzzySearch(List<OptionPage> pages, String userInput, int maxDistance) {
         List<Option<?>> result = new ArrayList<>();
-        String[] targetWords = userInput.toLowerCase().split("\\s+");
+        String[] targetWords = userInput.toLowerCase(Locale.ROOT).split("\\s+");
 
         for (OptionPage page : pages) {
             for (Option<?> option : page.getOptions()) {
-                String name = option.getName().toLowerCase();
-                String tooltip = option.getTooltip().toLowerCase();
+                String name = option.getName().toLowerCase(Locale.ROOT);
+                String tooltip = option.getTooltip().toLowerCase(Locale.ROOT);
 
                 boolean containsAllWords = true;
                 for (String word : targetWords) {

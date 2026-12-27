@@ -44,6 +44,7 @@ import static com.gtnewhorizons.angelica.glsm.Vendor.INTEL;
 import static com.gtnewhorizons.angelica.glsm.Vendor.MESA;
 import static com.gtnewhorizons.angelica.glsm.Vendor.NVIDIA;
 import static com.gtnewhorizons.angelica.glsm.backend.BackendManager.RENDER_BACKEND;
+import java.util.Locale;
 
 /**
  * GLSM core: per-thread context lookup ({@link #ctx()}), the exit-capture/batch-guard prologue, limits and lifecycle; GL entry points live in the GLSM group classes.
@@ -484,9 +485,9 @@ public class GLStateManager {
         if (glVendor == null) {
             LOGGER.error("Backend {} reported no GL_VENDOR (context: {}); treating the vendor as unknown", RENDER_BACKEND.getName(), RENDER_BACKEND.hasContext());
         }
-        VENDOR = Vendor.getVendor(glVendor == null ? "" : glVendor.toLowerCase());
+        VENDOR = Vendor.getVendor(glVendor == null ? "" : glVendor.toLowerCase(Locale.ROOT));
 
-        final String os = System.getProperty("os.name").toLowerCase();
+        final String os = System.getProperty("os.name", "").toLowerCase(Locale.ROOT);
         windows = os.contains("win");
     }
 

@@ -28,6 +28,7 @@ import org.lwjgl.opengl.ARBShaderImageLoadStore;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL20;
 import org.lwjgl.opengl.GL30;
+import java.util.Locale;
 
 public class ProgramUniforms {
 	private static ProgramUniforms active;
@@ -202,7 +203,7 @@ public class ProgramUniforms {
 				locations.put(id, name);
 				uniformNames.put(name, type);
 			} else {
-				Iris.logger.warn("[" + this.name + "] Duplicate uniform: " + type.toString().toLowerCase() + " " + name);
+				Iris.logger.warn("[" + this.name + "] Duplicate uniform: " + type.toString().toLowerCase(Locale.ROOT) + " " + name);
 
 				return OptionalInt.empty();
 			}

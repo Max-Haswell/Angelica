@@ -24,6 +24,7 @@ import com.prupe.mcpatcher.mal.resource.TexturePackAPI;
 
 import jss.notfine.config.MCPatcherForgeConfig;
 import com.prupe.mcpatcher.MCLogger;
+import java.util.Locale;
 
 public class ColorizeWorld {
     private static final MCLogger logger = MCLogger.getLogger(MCLogger.Category.CUSTOM_COLORS);
@@ -114,7 +115,7 @@ public class ColorizeWorld {
 
     static void reloadCloudType(PropertiesFile properties) {
         String value = properties.getString("clouds", "")
-            .toLowerCase();
+            .toLowerCase(Locale.ROOT);
         switch (value) {
             case "fast" -> cloudType = CLOUDS_FAST;
             case "fancy" -> cloudType = CLOUDS_FANCY;

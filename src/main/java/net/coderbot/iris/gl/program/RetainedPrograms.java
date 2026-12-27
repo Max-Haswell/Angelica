@@ -25,7 +25,6 @@ public final class RetainedPrograms {
 	public static void useConfiguration(@Nullable String settings) {
 		if (settings == null || !settings.equals(configuration)) {
 			afterPipelineBuilt();
-			afterPipelineBuilt();
 		}
 		configuration = settings;
 	}

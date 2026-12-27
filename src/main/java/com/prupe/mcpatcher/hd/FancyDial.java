@@ -165,17 +165,24 @@ public class FancyDial {
 
     static void clearAll() {
         logger.finer("FancyDial.clearAll");
-        if (initialized) {
-            active = false;
-            setupInfo.clear();
-        }
-        for (FancyDial instance : instances.values()) {
-            if (instance != null) {
-                instance.finish();
+        // This method is called on the render thread during texture-pack changes.
+        // GL calls must not be moved into finalizers: the context may already be gone.
+        active = false;
+        setupInfo.clear();
+        try {
+            for (FancyDial instance : instances.values()) {
+                if (instance != null) {
+                    try {
+                        instance.finish();
+                    } catch (RuntimeException e) {
+                        logger.error("Failed to release FancyDial resources", e);
+                    }
+                }
             }
+        } finally {
+            instances.clear();
+            initialized = true;
         }
-        instances.clear();
-        initialized = true;
     }
 
     static void registerAnimations() {
@@ -193,19 +200,19 @@ public class FancyDial {
         if (animations.contains(icon)) {
             return;
         }
+        if (width <= 0 || height <= 0) {
+            logger.warning("ignoring animation for %s with invalid dimensions %dx%d", name, width, height);
+            return;
+        }
         animations.add(icon);
         if (icon.framesTextureData == null) {
             icon.framesTextureData = new ArrayList<>();
         }
         if (icon.framesTextureData.isEmpty()) {
-            /*
-             * TODO: figure out how to handle the code assuming int[][] <-> int[] due to 1.6 -> 1.7
-             * int[] dummyRGB = new int[width * height];
-             * Arrays.fill(dummyRGB, 0xffff00ff);
-             */
-            int[][] dummyRGB = new int[width * height][];
-            Arrays.fill(dummyRGB[0], 0xffff00ff);
-            icon.framesTextureData.add(dummyRGB);
+            // Each animation frame is an array of mip levels; level 0 contains width * height pixels.
+            int[] dummyRGB = new int[width * height];
+            Arrays.fill(dummyRGB, 0xffff00ff);
+            icon.framesTextureData.add(new int[][] { dummyRGB });
         }
         logger.fine("registered %s animation", name);
     }
@@ -237,57 +244,66 @@ public class FancyDial {
     }
 
     private FancyDial(TextureAtlasSprite icon, PropertiesFile properties) {
-        this.icon = icon;
-        name = icon.getIconName();
-        x0 = icon.getOriginX();
-        y0 = icon.getOriginY();
-        width = icon.getIconWidth();
-        height = icon.getIconHeight();
-        scratchBuffer = ByteBuffer.allocateDirect(4 * width * height);
+        try {
+            this.icon = icon;
+            name = icon.getIconName();
+            x0 = icon.getOriginX();
+            y0 = icon.getOriginY();
+            width = icon.getIconWidth();
+            height = icon.getIconHeight();
+            scratchBuffer = ByteBuffer.allocateDirect(4 * width * height);
 
-        int itemsTexture = TexturePackAPI.getTextureIfLoaded(TexturePackAPI.ITEMS_PNG);
-        if (itemsTexture < 0) {
-            logger.severe("could not get items texture");
-            return;
-        }
-        itemsFBO = new FBO(itemsTexture, x0, y0, width, height);
-
-        if (useScratchTexture) {
-            logger.fine("rendering %s to %dx%d scratch texture", name, width, height);
-            for (int i = 0; i < scratchFBO.length; i++) {
-                scratchFBO[i] = new FBO(width, height);
+            int itemsTexture = TexturePackAPI.getTextureIfLoaded(TexturePackAPI.ITEMS_PNG);
+            if (itemsTexture < 0) {
+                logger.severe("could not get items texture");
+                return;
             }
-        } else {
-            logger.fine("rendering %s directly to atlas", name);
-        }
+            itemsFBO = new FBO(itemsTexture, x0, y0, width, height);
 
-        boolean debug = false;
-        for (int i = 0;; i++) {
-            Layer layer = newLayer(properties, "." + i);
-            if (layer == null) {
-                if (i > 0) {
-                    break;
+            if (useScratchTexture) {
+                logger.fine("rendering %s to %dx%d scratch texture", name, width, height);
+                for (int i = 0; i < scratchFBO.length; i++) {
+                    scratchFBO[i] = new FBO(width, height);
                 }
-                continue;
+            } else {
+                logger.fine("rendering %s directly to atlas", name);
             }
-            layers.add(layer);
-            debug |= layer.debug;
-            logger.fine("  new %s", layer);
-        }
-        keyboard = new InputHandler(name, debug);
-        if (layers.size() < 2) {
-            logger.error("custom %s needs at least two layers defined", name);
-            return;
-        }
 
-        outputFrames = properties.getInt("outputFrames", 0);
+            boolean debug = false;
+            for (int i = 0;; i++) {
+                Layer layer = newLayer(properties, "." + i);
+                if (layer == null) {
+                    if (i > 0) {
+                        break;
+                    }
+                    continue;
+                }
+                layers.add(layer);
+                debug |= layer.debug;
+                logger.fine("  new %s", layer);
+            }
+            keyboard = new InputHandler(name, debug);
+            if (layers.size() < 2) {
+                logger.error("custom %s needs at least two layers defined", name);
+                return;
+            }
 
-        int glError = GLSMQueries.glGetError();
-        if (glError != 0) {
-            logger.severe("%s during %s setup", GLU.gluErrorString(glError), name);
-            return;
+            outputFrames = properties.getInt("outputFrames", 0);
+
+            int glError = GLSMQueries.glGetError();
+            if (glError != 0) {
+                logger.severe("%s during %s setup", GLU.gluErrorString(glError), name);
+                return;
+            }
+            ok = true;
+        } catch (RuntimeException | Error e) {
+            try {
+                finish();
+            } catch (RuntimeException | Error cleanupFailure) {
+                e.addSuppressed(cleanupFailure);
+            }
+            throw e;
         }
-        ok = true;
     }
 
     private boolean render(boolean itemFrameRenderer) {
@@ -499,11 +515,6 @@ public class FancyDial {
         return String.format("FancyDial{%s, %dx%d @ %d,%d}", name, width, height, x0, y0);
     }
 
-    @Override
-    protected void finalize() throws Throwable {
-        finish();
-        super.finalize();
-    }
 
     private static double getAngle(IIcon icon) {
         if (icon instanceof TextureCompass) {
@@ -618,16 +629,24 @@ public class FancyDial {
 
             frameBuffer = GLSMFramebuffer.glGenFramebuffers();
             if (frameBuffer < 0) {
+                if (ownTexture) {
+                    GLSMTextures.glDeleteTextures(texture);
+                }
                 throw new RuntimeException("could not get framebuffer object");
             }
-            GLAPI.glBindTexture(texture);
-            GLSMFramebuffer.glBindFramebuffer(EXTFramebufferObject.GL_FRAMEBUFFER_EXT, frameBuffer);
-            GLSMFramebuffer.glFramebufferTexture2D(
-                EXTFramebufferObject.GL_FRAMEBUFFER_EXT,
-                EXTFramebufferObject.GL_COLOR_ATTACHMENT0_EXT,
-                GL11.GL_TEXTURE_2D,
-                texture,
-                0);
+            try {
+                GLAPI.glBindTexture(texture);
+                GLSMFramebuffer.glBindFramebuffer(EXTFramebufferObject.GL_FRAMEBUFFER_EXT, frameBuffer);
+                GLSMFramebuffer.glFramebufferTexture2D(
+                    EXTFramebufferObject.GL_FRAMEBUFFER_EXT,
+                    EXTFramebufferObject.GL_COLOR_ATTACHMENT0_EXT,
+                    GL11.GL_TEXTURE_2D,
+                    texture,
+                    0);
+            } catch (RuntimeException | Error e) {
+                delete();
+                throw e;
+            }
         }
 
         void bind() {
@@ -721,11 +740,6 @@ public class FancyDial {
             }
         }
 
-        @Override
-        protected void finalize() throws Throwable {
-            delete();
-            super.finalize();
-        }
 
         private static int blankTexture(int width, int height) {
             int texture = GLSMTextures.glGenTextures();

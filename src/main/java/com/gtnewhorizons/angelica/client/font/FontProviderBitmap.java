@@ -123,15 +123,27 @@ public final class FontProviderBitmap implements FontProvider {
         final int height = definition.has("height") ? definition.get("height").getAsInt() : DEFAULT_HEIGHT;
         final int ascent = definition.get("ascent").getAsInt();
         final JsonArray rows = definition.getAsJsonArray("chars");
+        if (rows == null || rows.size() == 0) {
+            throw new IOException("Modern font sheet " + file + " has an empty or missing \"chars\" array");
+        }
 
         final BufferedImage image;
         try (InputStream in = resources.getResource(this.sheet).getInputStream()) {
             image = ImageIO.read(in);
         }
+        if (image == null) {
+            throw new IOException("Modern font sheet " + file + " could not be decoded as an image");
+        }
         final String firstRow = rows.get(0).getAsString();
         this.columns = firstRow.codePointCount(0, firstRow.length());
+        if (this.columns <= 0) {
+            throw new IOException("Modern font sheet " + file + " has an empty glyph row");
+        }
         final int cellWidth = image.getWidth() / this.columns;
         final int cellHeight = image.getHeight() / rows.size();
+        if (cellWidth <= 0 || cellHeight <= 0) {
+            throw new IOException("Modern font sheet " + file + " is smaller than its declared glyph grid (" + this.columns + "x" + rows.size() + ")");
+        }
         final float scale = (float) height / cellHeight;
 
         this.uSize = (float) cellWidth / image.getWidth();
@@ -144,6 +156,9 @@ public final class FontProviderBitmap implements FontProvider {
         final Int2ObjectOpenHashMap<CharArrayList> byAdvance = new Int2ObjectOpenHashMap<>();
         for (int row = 0; row < rows.size(); row++) {
             final int[] codepoints = rows.get(row).getAsString().codePoints().toArray();
+            if (codepoints.length > this.columns) {
+                throw new IOException("Modern font sheet " + file + " row " + row + " has more glyphs than the declared column count");
+            }
             for (int column = 0; column < codepoints.length; column++) {
                 final int codepoint = codepoints[column];
                 if (codepoint == 0 || codepoint > Character.MAX_VALUE) {

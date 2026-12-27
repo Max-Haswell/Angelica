@@ -10,6 +10,7 @@ import org.lwjgl.system.SharedLibrary;
 
 import java.io.File;
 import java.io.IOException;
+import java.util.Locale;
 
 @Lwjgl3Aware
 final class TracyNativeLoader {
@@ -30,14 +31,14 @@ final class TracyNativeLoader {
     private TracyNativeLoader() {}
 
     static SharedLibrary load(String baseName) {
-        final OS os = OS.detect(System.getProperty("os.name", "").toLowerCase());
-        final String arch = System.getProperty("os.arch", "").toLowerCase();
+        final OS os = OS.detect(System.getProperty("os.name", "").toLowerCase(Locale.ROOT));
+        final String arch = System.getProperty("os.arch", "").toLowerCase(Locale.ROOT);
         final boolean arm64 = arch.contains("aarch64") || arch.contains("arm64");
         if (os == null || (arm64 && os != OS.MACOS)) {
             LOGGER.warn("Tracy: unsupported platform {}/{}", System.getProperty("os.name"), System.getProperty("os.arch"));
             return null;
         }
-        final String platform = os.name().toLowerCase() + (arm64 ? "-arm64" : "-x64");
+        final String platform = os.name().toLowerCase(Locale.ROOT) + (arm64 ? "-arm64" : "-x64");
         final String libName = switch (os) {
             case WINDOWS -> baseName + ".dll";
             case MACOS -> "lib" + baseName + ".dylib";

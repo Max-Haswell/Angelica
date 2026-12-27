@@ -701,21 +701,21 @@ public class ShaderProperties {
 				samplerName = null;
 			}
 
-			final Optional<PixelFormat> pixelFormatOpt = PixelFormat.fromString(parts[1].toUpperCase());
+			final Optional<PixelFormat> pixelFormatOpt = PixelFormat.fromString(parts[1].toUpperCase(Locale.ROOT));
 			if (!pixelFormatOpt.isPresent()) {
 				Iris.logger.error("Invalid pixel format for custom image {}: {}", imageName, parts[1]);
 				return;
 			}
 			final PixelFormat pixelFormat = pixelFormatOpt.get();
 
-			final Optional<InternalTextureFormat> internalFormatOpt = InternalTextureFormat.fromString(parts[2].toUpperCase());
+			final Optional<InternalTextureFormat> internalFormatOpt = InternalTextureFormat.fromString(parts[2].toUpperCase(Locale.ROOT));
 			if (!internalFormatOpt.isPresent()) {
 				Iris.logger.error("Invalid internal format for custom image {}: {}", imageName, parts[2]);
 				return;
 			}
 			final InternalTextureFormat internalFormat = internalFormatOpt.get();
 
-			final Optional<PixelType> pixelTypeOpt = PixelType.fromString(parts[3].toUpperCase());
+			final Optional<PixelType> pixelTypeOpt = PixelType.fromString(parts[3].toUpperCase(Locale.ROOT));
 			if (!pixelTypeOpt.isPresent()) {
 				Iris.logger.error("Invalid pixel type for custom image {}: {}", imageName, parts[3]);
 				return;

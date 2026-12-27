@@ -17,6 +17,7 @@ import net.minecraft.nbt.NBTTagString;
 import jss.notfine.util.NBTTagCompoundExpansion;
 import jss.notfine.util.NBTTagListExpansion;
 import com.prupe.mcpatcher.MCLogger;
+import java.util.Locale;
 
 abstract public class NBTRule {
     private static final MCLogger logger = MCLogger.getLogger(MCLogger.Category.TEXTURE_PACK);
@@ -276,7 +277,7 @@ abstract public class NBTRule {
             super(tag, value);
             this.caseSensitive = caseSensitive;
             if (!caseSensitive) {
-                value = value.toLowerCase();
+                value = value.toLowerCase(Locale.ROOT);
             }
             glob = value;
         }

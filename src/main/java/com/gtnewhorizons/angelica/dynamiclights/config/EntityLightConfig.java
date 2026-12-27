@@ -12,9 +12,12 @@ import org.jetbrains.annotations.NotNull;
 import java.io.BufferedReader;
 import java.io.BufferedWriter;
 import java.io.File;
-import java.io.FileReader;
-import java.io.FileWriter;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
 import java.io.IOException;
+import java.io.InputStreamReader;
+import java.io.OutputStreamWriter;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
@@ -142,7 +145,7 @@ public final class EntityLightConfig {
         disabledClassNames.clear();
         enabledCache.clear();
 
-        try (BufferedReader reader = new BufferedReader(new FileReader(configFile))) {
+        try (BufferedReader reader = new BufferedReader(new InputStreamReader(new FileInputStream(configFile), StandardCharsets.UTF_8))) {
             String line;
             while ((line = reader.readLine()) != null) {
                 line = line.trim();
@@ -160,7 +163,7 @@ public final class EntityLightConfig {
     public static void save() {
         if (configFile == null) return;
 
-        try (BufferedWriter writer = new BufferedWriter(new FileWriter(configFile))) {
+        try (BufferedWriter writer = new BufferedWriter(new OutputStreamWriter(new FileOutputStream(configFile), StandardCharsets.UTF_8))) {
             writer.write("# Angelica Dynamic Lights - Disabled Entity Types");
             writer.newLine();
             writer.write("# Each line is a fully qualified class name of an entity type that is DISABLED.");

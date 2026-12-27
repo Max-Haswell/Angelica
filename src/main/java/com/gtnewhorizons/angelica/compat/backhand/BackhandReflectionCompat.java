@@ -1,6 +1,7 @@
 package com.gtnewhorizons.angelica.compat.backhand;
 
 import com.gtnewhorizons.angelica.helpers.LoadControllerHelper;
+import cpw.mods.fml.common.ModContainer;
 import cpw.mods.fml.common.versioning.DefaultArtifactVersion;
 import cpw.mods.fml.relauncher.ReflectionHelper;
 import net.minecraft.entity.player.EntityPlayer;
@@ -26,7 +27,9 @@ public class BackhandReflectionCompat {
 
         try {
             final Class<?> backhandClass = ReflectionHelper.getClass(BackhandReflectionCompat.class.getClassLoader(), BACKHAND_CLASS);
-            final boolean versionCheck = new DefaultArtifactVersion("1.6.9").compareTo(LoadControllerHelper.getOwningMod(backhandClass).getProcessedVersion()) <= 0;
+            final ModContainer backhand = LoadControllerHelper.getOwningMod(backhandClass);
+            final boolean versionCheck = backhand != null && backhand.getProcessedVersion() != null
+                && new DefaultArtifactVersion("1.6.9").compareTo(backhand.getProcessedVersion()) <= 0;
 
             if (versionCheck) {
                 final MethodHandles.Lookup lookup = MethodHandles.lookup();

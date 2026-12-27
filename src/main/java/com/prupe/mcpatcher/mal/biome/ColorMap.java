@@ -20,6 +20,7 @@ import com.prupe.mcpatcher.mal.resource.TexturePackAPI;
 import com.prupe.mcpatcher.mal.util.WeightedIndex;
 
 import jss.notfine.config.MCPatcherForgeConfig;
+import java.util.Locale;
 
 abstract public class ColorMap implements IColorMap {
 
@@ -180,7 +181,7 @@ abstract public class ColorMap implements IColorMap {
         if (MCPatcherUtils.isNullOrEmpty(value)) {
             return defaultColorMapFormat;
         }
-        value = value.toLowerCase();
+        value = value.toLowerCase(Locale.ROOT);
         if (value.matches("^\\d+$")) {
             try {
                 return Integer.parseInt(value);

@@ -4,6 +4,7 @@ import com.gtnewhorizon.gtnhlib.config.Config;
 import com.gtnewhorizons.angelica.glsm.backend.MacVulkanDriver;
 import com.gtnewhorizons.angelica.rendering.culling.GpuCulling;
 import net.coderbot.iris.shadows.ShadowGraphGate;
+import java.util.Locale;
 
 @Config(modid = "angelica", filename = "angelica-modules")
 @Config.LangKeyPattern(pattern = "%mod.%cat.%field", fullyQualified = true)
@@ -640,7 +641,7 @@ public class AngelicaConfig {
     }
 
     public static GLProfile getEffectiveGlProfile() {
-        final String sys = SystemProperties.GL_PROFILE.trim().toUpperCase();
+        final String sys = SystemProperties.GL_PROFILE.trim().toUpperCase(Locale.ROOT);
         if ("GLES".equals(sys)) return GLProfile.ES;
         if (sys.isEmpty()) return glProfile;
         try { return GLProfile.valueOf(sys); } catch (IllegalArgumentException e) { return glProfile; }

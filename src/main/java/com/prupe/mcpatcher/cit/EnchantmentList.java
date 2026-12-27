@@ -11,6 +11,7 @@ import net.minecraft.item.ItemStack;
 
 import com.prupe.mcpatcher.MCLogger;
 import com.prupe.mcpatcher.mal.resource.PropertiesFile;
+import java.util.Locale;
 
 final class EnchantmentList {
 
@@ -30,7 +31,7 @@ final class EnchantmentList {
         fade = 0.5f;
         if (properties != null) {
             String value = properties.getString("method", "average")
-                .toLowerCase();
+                .toLowerCase(Locale.ROOT);
             if (value.equals("layered")) {
                 applyMethod = new Layered();
             } else if (value.equals("cycle")) {

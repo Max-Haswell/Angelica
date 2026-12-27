@@ -22,6 +22,7 @@ import java.util.Objects;
 import java.util.stream.Collectors;
 
 import static com.gtnewhorizons.angelica.client.font.FontStrategist.getFontName;
+import java.util.Locale;
 
 public class FontConfigScreen extends GuiScreen {
 
@@ -468,7 +469,7 @@ public class FontConfigScreen extends GuiScreen {
                 return;
             }
             this.searchBox.textboxKeyTyped(typedChar, keyCode);
-            this.displayedFonts = filterFonts(this.searchBox.getText().toLowerCase());
+            this.displayedFonts = filterFonts(this.searchBox.getText().toLowerCase(Locale.ROOT));
         }
         if (this.testArea.isFocused()) {
             if (keyCode == Keyboard.KEY_ESCAPE) {
@@ -502,7 +503,7 @@ public class FontConfigScreen extends GuiScreen {
         if (search == null || search.isEmpty()) {
             results = new ArrayList<>(Arrays.asList(availableFonts));
         } else {
-            results = Arrays.stream(availableFonts).filter((font -> getFontName(font).toLowerCase().contains(search))).collect(Collectors.toCollection(ArrayList::new));
+            results = Arrays.stream(availableFonts).filter((font -> getFontName(font).toLowerCase(Locale.ROOT).contains(search))).collect(Collectors.toCollection(ArrayList::new));
         }
 
         selectedPrimaryFontListPos = -1;

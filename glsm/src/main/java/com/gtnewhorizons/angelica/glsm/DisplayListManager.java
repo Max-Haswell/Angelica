@@ -43,6 +43,7 @@ import java.util.List;
 import static com.gtnewhorizon.gtnhlib.bytebuf.MemoryUtilities.memAddress;
 import static com.gtnewhorizon.gtnhlib.bytebuf.MemoryUtilities.memGetFloat;
 import static com.gtnewhorizon.gtnhlib.bytebuf.MemoryUtilities.memGetInt;
+import java.util.Locale;
 
 /**
  * VBO-based display list emulation with command recording, transform collapsing, and format-based batching.
@@ -1392,7 +1393,7 @@ public class DisplayListManager {
     }
 
     private static String guessModFromClassName(String className) {
-        final String lc = className.toLowerCase();
+        final String lc = className.toLowerCase(Locale.ROOT);
 
         // Common mod package patterns (use lowercase for matching)
         if (lc.contains("buildcraft")) return "BuildCraft";

@@ -57,4 +57,12 @@ class SodiumGameOptionsMigrationTest {
 
         assertEquals(1, SodiumGameOptions.load(path).configVersion);
     }
+
+    @Test
+    void fallsBackOnNullConfig(@TempDir Path dir) throws IOException {
+        final Path path = dir.resolve("angelica-options.json");
+        Files.writeString(path, "null");
+
+        assertEquals(1, SodiumGameOptions.load(path).configVersion);
+    }
 }

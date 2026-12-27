@@ -6,6 +6,7 @@ import org.apache.commons.lang3.text.WordUtils;
 
 import java.util.List;
 import java.util.function.BooleanSupplier;
+import java.util.Locale;
 
 public enum FeatureFlags {
 	SEPARATE_HARDWARE_SAMPLERS(() -> true, () -> true),
@@ -53,7 +54,7 @@ public enum FeatureFlags {
 	}
 
 	public String getHumanReadableName() {
-		return WordUtils.capitalize(name().replace("_", " ").toLowerCase());
+		return WordUtils.capitalize(name().replace("_", " ").toLowerCase(Locale.ROOT));
 	}
 
 	public boolean isUsable() {

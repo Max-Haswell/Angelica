@@ -6,8 +6,10 @@ import jss.notfine.asm.mappings.Names.Fiel;
 import jss.notfine.asm.mappings.Names.Meth;
 
 import java.io.BufferedReader;
-import java.io.FileReader;
+import java.io.FileInputStream;
 import java.io.IOException;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -41,27 +43,18 @@ public class NamerMcp extends NamerSrg {
 
     Map<String, String> loadNameMapCSV(String fileName) {
         Map<String, String> map = new HashMap<>();
-        BufferedReader rd = null;
-        try {
-            rd = new BufferedReader(new FileReader(fileName));
+        try (BufferedReader rd = new BufferedReader(
+            new InputStreamReader(new FileInputStream(fileName), StandardCharsets.UTF_8))) {
             String line;
-            rd.readLine(); // skip first line;
+            rd.readLine(); // skip first line
             while ((line = rd.readLine()) != null) {
-                String[] tokens = line.split(",");
+                String[] tokens = line.split(",", -1);
                 if (tokens.length > 1) {
                     map.put(tokens[0], tokens[1]);
                 }
             }
         } catch (IOException e) {
             AngelicaClientTweaker.LOGGER.error("Failed to read name mappings", e);
-        } finally {
-            if (rd != null) {
-                try {
-                    rd.close();
-                } catch (IOException e) {
-                    AngelicaClientTweaker.LOGGER.error("Failed to close name mappings reader", e);
-                }
-            }
         }
         return map;
     }
@@ -85,32 +78,19 @@ public class NamerMcp extends NamerSrg {
 
     Map<String, String> loadReobfMap(String fileName) {
         Map<String, String> map = new HashMap<>();
-        BufferedReader rd = null;
-        try {
-            rd = new BufferedReader(new FileReader(fileName));
+        try (BufferedReader rd = new BufferedReader(
+            new InputStreamReader(new FileInputStream(fileName), StandardCharsets.UTF_8))) {
             String line;
             while ((line = rd.readLine()) != null) {
-                String[] tokens = line.split(" ");
-                if (tokens.length > 1) {
-                    if ("CL:".equals(tokens[0])) {
-                        map.put(tokens[2], tokens[1]);
-                    } else if ("FD:".equals(tokens[0])) {
-                        map.put(tokens[2], tokens[1]);
-                    } else if ("MD:".equals(tokens[0])) {
-                        map.put(tokens[3] + tokens[4], tokens[1].substring(tokens[1].lastIndexOf('/') + 1));
-                    }
+                String[] tokens = line.trim().split("\\s+");
+                if (tokens.length >= 3 && ("CL:".equals(tokens[0]) || "FD:".equals(tokens[0]))) {
+                    map.put(tokens[2], tokens[1]);
+                } else if (tokens.length >= 5 && "MD:".equals(tokens[0])) {
+                    map.put(tokens[3] + tokens[4], tokens[1].substring(tokens[1].lastIndexOf('/') + 1));
                 }
             }
         } catch (IOException e) {
             AngelicaClientTweaker.LOGGER.error("Failed to read reobfuscation mappings", e);
-        } finally {
-            if (rd != null) {
-                try {
-                    rd.close();
-                } catch (IOException e) {
-                    AngelicaClientTweaker.LOGGER.error("Failed to close reobfuscation mappings reader", e);
-                }
-            }
         }
         return map;
     }

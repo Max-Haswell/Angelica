@@ -11,6 +11,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.function.Function;
 import java.util.function.Predicate;
+import java.util.Locale;
 
 public final class MacVulkanDriver {
 
@@ -118,13 +119,13 @@ public final class MacVulkanDriver {
     }
 
     private static List<Located> candidates() {
-        final boolean macos = System.getProperty("os.name", "").toLowerCase().contains("mac");
+        final boolean macos = System.getProperty("os.name", "").toLowerCase(Locale.ROOT).contains("mac");
         return candidates(macos, System.getenv(ENV_VULKAN_LIBRARY), BackendOptions.configMacVulkanDriver(), KOSMICKRISP_SUPPORTED,
             d -> MacVulkanDriver.class.getResource(d.bundle.prefix() + d.bundle.library()) != null, Driver::installed);
     }
 
     static String archName(String osArch) {
-        final String arch = osArch.toLowerCase();
+        final String arch = osArch.toLowerCase(Locale.ROOT);
         return arch.contains("aarch64") || arch.contains("arm64") ? "arm64" : "x64";
     }
 

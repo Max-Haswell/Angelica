@@ -31,6 +31,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.stream.Collectors;
+import java.util.Locale;
 
 public class FontStrategist {
 
@@ -102,12 +103,16 @@ public class FontStrategist {
                 new InputStreamReader(stream, StandardCharsets.UTF_8))) {
                 version = reader.readLine();
             }
+            if (version == null || version.trim().isEmpty()) {
+                LOGGER.warn("lwjgl3ify version resource is empty");
+                return false;
+            }
 
             // See https://github.com/GTNewHorizons/RetroFuturaBootstrap/commit/6d39c56ba0f1496b5599a3660d1578df3b28ff17
             // This change corresponds to RFB 1.0.14, used since lwjgl3ify 3.0.8
-            return new DefaultArtifactVersion(version)
+            return new DefaultArtifactVersion(version.trim())
                 .compareTo(new DefaultArtifactVersion("3.0.8")) >= 0;
-        } catch (IOException e) {
+        } catch (IOException | RuntimeException e) {
             LOGGER.warn("Failed to identify lwjgl3ify version", e);
             return false;
         }
@@ -121,7 +126,7 @@ public class FontStrategist {
         GraphicsEnvironment ge = !isSafeToUseAwtEnvironmentData ? null : GraphicsEnvironment.getLocalGraphicsEnvironment();
         int loaded = 0;
         for (File dir : fontDirs) {
-            File[] files = dir.listFiles((d, name) -> name.toLowerCase().endsWith(".ttf") || name.toLowerCase().endsWith(".otf"));
+            File[] files = dir.listFiles((d, name) -> name.toLowerCase(Locale.ROOT).endsWith(".ttf") || name.toLowerCase(Locale.ROOT).endsWith(".otf"));
             if (files == null) continue;
             for (File file : files) {
                 try {

@@ -30,17 +30,20 @@ public class LoadControllerHelper {
     private static ConcurrentHashMap<Class<?>, ModContainer> owningModForClass = new ConcurrentHashMap<>();
 
     public static ModContainer getOwningMod(Class<?> clz) {
+        if (clz == null) {
+            return null;
+        }
         ModContainer container = owningModForClass.computeIfAbsent(clz, c -> {
-            if(clz.getName().startsWith("net.minecraft."))
-                return Loader.instance().getMinecraftModContainer();
+            if(clz.getName().startsWith("net.minecraft.")) {
+                ModContainer minecraft = Loader.instance().getMinecraftModContainer();
+                return minecraft != null ? minecraft : NONE;
+            }
             int lastDot = clz.getName().lastIndexOf('.');
             if(lastDot == -1)
                 return NONE;
             String pkgName = clz.getName().substring(0, lastDot);
-            if(packageOwners.containsKey(pkgName))
-                return packageOwners.get(pkgName).get(0);
-            else
-                return NONE;
+            List<ModContainer> owners = packageOwners.get(pkgName);
+            return owners.isEmpty() ? NONE : owners.get(0);
         });
         if(container == NONE)
             return null;

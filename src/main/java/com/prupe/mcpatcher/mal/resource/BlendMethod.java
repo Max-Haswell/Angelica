@@ -11,6 +11,7 @@ import com.gtnewhorizons.angelica.glsm.GLSMCurrentAttribs;
 import com.gtnewhorizons.angelica.glsm.GLSMDepthStencilAlpha;
 import com.gtnewhorizons.angelica.glsm.GLSMEnable;
 import com.prupe.mcpatcher.MCPatcherUtils;
+import java.util.Locale;
 
 public class BlendMethod {
 
@@ -77,7 +78,7 @@ public class BlendMethod {
     private final ResourceLocation blankResource;
 
     public static BlendMethod parse(String text) {
-        text = text.toLowerCase()
+        text = text.toLowerCase(Locale.ROOT)
             .trim();
         switch (text) {
             case "alpha" -> {

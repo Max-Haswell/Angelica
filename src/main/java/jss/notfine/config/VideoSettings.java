@@ -5,10 +5,13 @@ import jss.notfine.NotFine;
 import jss.notfine.core.Settings;
 
 import java.io.BufferedReader;
+import java.io.BufferedWriter;
 import java.io.File;
-import java.io.FileReader;
-import java.io.FileWriter;
-import java.io.PrintWriter;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.InputStreamReader;
+import java.io.OutputStreamWriter;
+import java.nio.charset.StandardCharsets;
 import java.util.EnumSet;
 import java.util.Set;
 
@@ -24,23 +27,22 @@ public class VideoSettings {
             if (!optionsFile.exists() && !optionsFile.createNewFile()) {
                 return;
             }
-            BufferedReader bufferedreader = new BufferedReader(new FileReader(optionsFile));
-            String settingString;
             Set<Settings> loadedSettings = EnumSet.noneOf(Settings.class);
-
-            while((settingString = bufferedreader.readLine()) != null) {
-                try {
-                    String[] fragments = settingString.split(":");
-                    Settings setting = Settings.valueOf(fragments[0]);
-                    setting.option.deserialize(fragments[1]);
-                    setting.applyChanges();
-                    loadedSettings.add(setting);
-                } catch (Exception exception) {
-                    NotFine.logger.warn("Skipping bad option: " + settingString);
+            try (BufferedReader bufferedreader = new BufferedReader(
+                new InputStreamReader(new FileInputStream(optionsFile), StandardCharsets.UTF_8))) {
+                String settingString;
+                while ((settingString = bufferedreader.readLine()) != null) {
+                    try {
+                        String[] fragments = settingString.split(":", 2);
+                        Settings setting = Settings.valueOf(fragments[0]);
+                        setting.option.deserialize(fragments[1]);
+                        setting.applyChanges();
+                        loadedSettings.add(setting);
+                    } catch (Exception exception) {
+                        NotFine.logger.warn("Skipping bad option: " + settingString);
+                    }
                 }
-
             }
-            bufferedreader.close();
 
             for (Settings setting : Settings.values()) {
                 if (!loadedSettings.contains(setting)) {
@@ -54,13 +56,13 @@ public class VideoSettings {
 
     public void saveSettings() {
         if (FMLClientHandler.instance().isLoading()) return;
-        try {
-            PrintWriter printwriter = new PrintWriter(new FileWriter(optionsFile));
-            for(Settings setting : Settings.values()) {
-                printwriter.println(setting.name() + ':' + setting.option.getStore());
+        try (BufferedWriter writer = new BufferedWriter(
+            new OutputStreamWriter(new FileOutputStream(optionsFile), StandardCharsets.UTF_8))) {
+            for (Settings setting : Settings.values()) {
+                writer.write(setting.name() + ':' + setting.option.getStore());
+                writer.newLine();
             }
-            printwriter.close();
-        } catch(Exception exception) {
+        } catch (Exception exception) {
             NotFine.logger.error("Failed to save options", exception);
         }
     }

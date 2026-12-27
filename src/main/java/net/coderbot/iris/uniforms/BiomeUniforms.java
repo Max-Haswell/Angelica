@@ -34,6 +34,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 import static net.coderbot.iris.gl.uniform.UniformUpdateFrequency.PER_TICK;
+import java.util.Locale;
 
 public class BiomeUniforms {
 
@@ -310,7 +311,7 @@ public class BiomeUniforms {
     private static BiomeCategories detectBiomeByName(BiomeGenBase biome) {
         if (biome.biomeName == null) return null;
 
-        final String name = biome.biomeName.toLowerCase();
+        final String name = biome.biomeName.toLowerCase(Locale.ROOT);
 
         // Check for keywords in biome names
         // Priority order matters - check more specific terms first

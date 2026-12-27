@@ -9,6 +9,7 @@ import static com.prupe.mcpatcher.ctm.RenderBlockState.WEST_FACE;
 
 import com.prupe.mcpatcher.MCPatcherUtils;
 import com.prupe.mcpatcher.MCLogger;
+import java.util.Locale;
 
 public class BlockFaceMatcher {
     private static final MCLogger logger = MCLogger.getLogger(MCLogger.Category.CONNECTED_TEXTURES);
@@ -45,7 +46,7 @@ public class BlockFaceMatcher {
 
     public static BlockFaceMatcher create(String propertyValue) {
         if (!MCPatcherUtils.isNullOrEmpty(propertyValue)) {
-            String[] values = propertyValue.toLowerCase()
+            String[] values = propertyValue.toLowerCase(Locale.ROOT)
                 .split("\\s+");
             try {
                 BlockFaceMatcher matcher = new BlockFaceMatcher(values);

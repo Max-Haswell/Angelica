@@ -25,6 +25,7 @@ import com.prupe.mcpatcher.mal.resource.BlendMethod;
 import com.prupe.mcpatcher.mal.resource.PropertiesFile;
 import com.prupe.mcpatcher.mal.resource.TexturePackAPI;
 import com.prupe.mcpatcher.mal.resource.TexturePackChangeHandler;
+import java.util.Locale;
 
 public class RenderPass {
 
@@ -120,7 +121,7 @@ public class RenderPass {
                     remapProperties(properties);
                     String method = properties.getString("blend.overlay", "alpha")
                         .trim()
-                        .toLowerCase();
+                        .toLowerCase(Locale.ROOT);
                     blendMethod = BlendMethod.parse(method);
                     if (blendMethod == null) {
                         logger.error("%s: unknown blend method '%s'", RENDERPASS_PROPERTIES, method);

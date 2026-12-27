@@ -35,6 +35,7 @@ import net.minecraft.util.MathHelper;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.EnumSet;
+import java.util.Locale;
 
 @SideOnly(Side.CLIENT)
 public enum Settings {
@@ -302,12 +303,12 @@ public enum Settings {
 
         @Override
         public String getName() {
-            return I18n.format("options." + setting.name().toLowerCase());
+            return I18n.format("options." + setting.name().toLowerCase(Locale.ROOT));
         }
 
         @Override
         public String getTooltip() {
-            return I18n.format("options." + setting.name().toLowerCase() + ".tooltip");
+            return I18n.format("options." + setting.name().toLowerCase(Locale.ROOT) + ".tooltip");
         }
 
         @Override

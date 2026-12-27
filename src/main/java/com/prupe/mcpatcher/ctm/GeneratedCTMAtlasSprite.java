@@ -27,7 +27,7 @@ public class GeneratedCTMAtlasSprite extends InterpolatedIcon {
     }
 
     @Override
-    protected void updateAnimationInterpolated() throws IllegalArgumentException, IllegalAccessException {
+    protected void updateAnimationInterpolated() {
         if(interpolated) super.updateAnimationInterpolated();
     }
 

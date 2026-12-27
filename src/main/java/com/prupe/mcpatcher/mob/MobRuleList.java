@@ -14,6 +14,7 @@ import com.prupe.mcpatcher.mal.biome.BiomeAPI;
 import com.prupe.mcpatcher.mal.resource.PropertiesFile;
 import com.prupe.mcpatcher.mal.resource.TexturePackAPI;
 import com.prupe.mcpatcher.mal.util.WeightedIndex;
+import java.util.Locale;
 
 class MobRuleList {
 
@@ -121,7 +122,7 @@ class MobRuleList {
 
         static MobRuleEntry load(PropertiesFile properties, int index, int limit) {
             String skinList = properties.getString("skins." + index, "")
-                .toLowerCase();
+                .toLowerCase(Locale.ROOT);
             int[] skins;
             if (skinList.equals("*") || skinList.equals("all") || skinList.equals("any")) {
                 skins = new int[limit];

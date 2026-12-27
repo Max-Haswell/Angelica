@@ -23,6 +23,7 @@ import com.prupe.mcpatcher.mal.resource.PropertiesFile;
 import com.prupe.mcpatcher.mal.resource.TexturePackAPI;
 
 import jss.notfine.config.MCPatcherForgeConfig;
+import java.util.Locale;
 
 public class MipmapHelper {
 
@@ -136,7 +137,7 @@ public class MipmapHelper {
                 final boolean value = Boolean.parseBoolean(
                     entry.getValue()
                         .trim()
-                        .toLowerCase());
+                        .toLowerCase(Locale.ROOT));
                 if (key.endsWith(".png")) {
                     mipmapType.put(key, value);
                 }

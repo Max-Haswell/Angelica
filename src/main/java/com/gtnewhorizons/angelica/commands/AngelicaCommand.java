@@ -33,6 +33,7 @@ import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Locale;
 
 public class AngelicaCommand extends CommandBase {
 
@@ -106,7 +107,7 @@ public class AngelicaCommand extends CommandBase {
         if (args.length == 1) {
             return getListOfStringsMatchingLastWord(args, SUBCOMMANDS);
         }
-        if (!HELP.containsKey(args[0].toLowerCase())) {
+        if (!HELP.containsKey(args[0].toLowerCase(Locale.ROOT))) {
             return new ArrayList<>();
         }
         if ("shaders".equalsIgnoreCase(args[0])) {
@@ -139,7 +140,7 @@ public class AngelicaCommand extends CommandBase {
             return;
         }
 
-        final String subcommand = args[0].toLowerCase();
+        final String subcommand = args[0].toLowerCase(Locale.ROOT);
         if (!HELP.containsKey(subcommand)) {
             sendHelp(sender);
             return;
@@ -261,7 +262,7 @@ public class AngelicaCommand extends CommandBase {
             return;
         }
 
-        switch (args[1].toLowerCase()) {
+        switch (args[1].toLowerCase(Locale.ROOT)) {
             case "start" -> {
                 final String opts;
                 if (args.length > 2) {
@@ -306,7 +307,7 @@ public class AngelicaCommand extends CommandBase {
             return;
         }
 
-        switch (args[1].toLowerCase()) {
+        switch (args[1].toLowerCase(Locale.ROOT)) {
             case "start" -> {
                 int seconds = AngelicaConfig.tracyCaptureSeconds;
                 if (args.length > 2) {

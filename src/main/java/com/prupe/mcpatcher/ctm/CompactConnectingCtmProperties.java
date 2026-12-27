@@ -3,6 +3,7 @@ package com.prupe.mcpatcher.ctm;
 import com.prupe.mcpatcher.mal.resource.PropertiesFile;
 import it.unimi.dsi.fastutil.ints.Int2IntMap;
 import it.unimi.dsi.fastutil.ints.Int2IntOpenHashMap;
+import java.util.Locale;
 
 public class CompactConnectingCtmProperties {
 
@@ -12,7 +13,7 @@ public class CompactConnectingCtmProperties {
 
     public CompactConnectingCtmProperties(PropertiesFile properties) {
         this.innerSeams = properties.getBoolean("innerSeams", false);
-        this.orientation = properties.getString("orientation", "none").toLowerCase();
+        this.orientation = properties.getString("orientation", "none").toLowerCase(Locale.ROOT);
 
         for (int i = 0; i < 47; i++) {
             String val = properties.getString("ctm." + i, "");

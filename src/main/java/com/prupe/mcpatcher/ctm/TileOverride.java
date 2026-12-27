@@ -29,6 +29,7 @@ import com.prupe.mcpatcher.mal.block.RenderPassAPI;
 import com.prupe.mcpatcher.mal.resource.PropertiesFile;
 import com.prupe.mcpatcher.mal.resource.TexturePackAPI;
 import com.prupe.mcpatcher.mal.tile.TileLoader;
+import java.util.Locale;
 
 public abstract class TileOverride implements Comparable<TileOverride> {
 
@@ -91,7 +92,7 @@ public abstract class TileOverride implements Comparable<TileOverride> {
 
     public static TileOverride create(PropertiesFile properties, TileLoader tileLoader) {
         String method = properties.getString("method", "default")
-            .toLowerCase();
+            .toLowerCase(Locale.ROOT);
         TileOverride override = null;
 
         switch (method) {
@@ -169,7 +170,7 @@ public abstract class TileOverride implements Comparable<TileOverride> {
         faceMatcher = BlockFaceMatcher.create(properties.getString("faces", ""));
 
         String connectType1 = properties.getString("connect", "")
-            .toLowerCase();
+            .toLowerCase(Locale.ROOT);
         switch (connectType1) {
             case "" -> connectType = matchTiles.isEmpty() ? CONNECT_BY_BLOCK : CONNECT_BY_TILE;
             case "block" -> connectType = CONNECT_BY_BLOCK;

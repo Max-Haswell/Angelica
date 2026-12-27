@@ -20,6 +20,7 @@ import com.prupe.mcpatcher.mal.nbt.NBTRule;
 import com.prupe.mcpatcher.mal.resource.PropertiesFile;
 import com.prupe.mcpatcher.mal.resource.TexturePackAPI;
 import com.prupe.mcpatcher.mal.tile.TileLoader;
+import java.util.Locale;
 
 abstract class OverrideBase implements Comparable<OverrideBase> {
 
@@ -53,7 +54,7 @@ abstract class OverrideBase implements Comparable<OverrideBase> {
             return null;
         }
         String type = properties.getString("type", "item")
-            .toLowerCase();
+            .toLowerCase(Locale.ROOT);
         OverrideBase override;
         switch (type) {
             case "item" -> {

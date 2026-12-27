@@ -185,7 +185,7 @@ public class ShadowMatrices {
 		}
 
 		private static void test(String name, Matrix4f expected, Matrix4f created) {
-			if (expected.equals(created, 0.0005f)) {
+			if (!expected.equals(created, 0.0005f)) {
 				System.err.println("test " + name + " failed: ");
 				System.err.println("    expected: ");
 				System.err.print(expected.toString());
