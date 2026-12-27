@@ -1,6 +1,5 @@
 package com.gtnewhorizons.angelica.client.font;
 
-import com.google.common.collect.HashMultiset;
 import com.gtnewhorizon.gtnhlib.util.font.GlyphReplacements;
 import com.gtnewhorizons.angelica.config.FontConfig;
 import com.gtnewhorizons.angelica.glsm.GLSMTextures;
@@ -28,7 +27,6 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
-import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -45,9 +43,11 @@ public class FontStrategist {
     static {
         HashMap<String, Font> fontSet = new HashMap<>();
 
-        // get available fonts without duplicates (250 copies of dialog.plain need not apply)
+        // get available fonts without duplicates (Java may report the same font many times,
+        // e.g. dozens of copies of Dialog.plain on newer JDKs; those are harmless because
+        // deduplication below already collapses them)
         final Font[] availableFontsDirty;
-        final HashMultiset<String> duplicates = HashMultiset.create(); // for debugging
+        final List<String> lostFonts = new ArrayList<>();
 
         if (isSafeToUseAwtEnvironmentData) {
             availableFontsDirty = GraphicsEnvironment.getLocalGraphicsEnvironment().getAllFonts();
@@ -58,24 +58,19 @@ public class FontStrategist {
 
         for (Font font : availableFontsDirty) {
             String fontName = font.getFontName();
-            if (fontSet.containsKey(fontName)) {
-                duplicates.add(fontName);
-            } else {
+            Font existing = fontSet.get(fontName);
+            if (existing == null) {
                 fontSet.put(fontName, font);
+            } else if (!Objects.equals(existing.getPSName(), font.getPSName())) {
+                // A genuinely different font reporting the same name: it cannot be told apart
+                // in the font selection menu, so it will be missing there.
+                lostFonts.add(font.getPSName() + " (reported as " + fontName + ")");
             }
         }
 
-        if (!duplicates.isEmpty()) {
-            StringBuilder sb = new StringBuilder(duplicates.size() + " duplicate font(s) found in the list reported by Java: ");
-            for (Iterator<String> iter = duplicates.stream().distinct().iterator(); iter.hasNext(); ) {
-                String dupe = iter.next();
-                sb.append(duplicates.count(dupe)).append("x ").append(dupe);
-                if (iter.hasNext()) {
-                    sb.append(", ");
-                }
-            }
-            sb.append(". Some fonts may be missing from the font selection menu.");
-            LOGGER.warn(sb.toString());
+        if (!lostFonts.isEmpty()) {
+            LOGGER.warn("{} font(s) share a name with another font and will be missing from the font selection menu: {}",
+                lostFonts.size(), String.join(", ", lostFonts));
         }
 
         LOGGER.info("Got {} fonts from GraphicsEnvironment ({} after deduplication)", availableFontsDirty.length, fontSet.size());
