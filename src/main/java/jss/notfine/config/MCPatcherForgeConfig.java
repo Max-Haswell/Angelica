@@ -6,6 +6,7 @@ import com.gtnewhorizon.gtnhlib.config.ConfigurationManager;
 
 import java.util.logging.Level;
 
+@Config.LangKeyPattern(pattern = "%mod.%cat.%field")
 public class MCPatcherForgeConfig {
 
     @Config(modid = "mcpatcherforge", category = "custom_colors")
@@ -184,6 +185,7 @@ public class MCPatcherForgeConfig {
         @Config.DefaultInt(0)
         @Config.RequiresMcRestart
         @Config.Name("lod bias")
+        @Config.LangKey("mcpatcherforge.extended_hd.lodbias")
         public static int lodBias;
 
         @Config.DefaultBoolean(false)
