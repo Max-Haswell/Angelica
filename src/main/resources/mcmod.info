@@ -7,21 +7,14 @@
       "description": "The little angle that supports shaders while saving your FPS from a certain death",
       "version": "${modVersion}",
       "mcversion": "1.7.10",
-      "url": "https://github.com/GTNewHorizons/angelica",
+      "url": "https://github.com/Max-Haswell/Angelica",
       "updateUrl": "",
-      "authors": [
-        "eigenraven",
-        "mitchej123",
-        "glowredman",
-        "caedis",
-        "vlaetansky",
-        "karyonix",
-        "sonic ether",
-        "id_miner",
-        "daxnitro"
+      "authorList": [
+        "Max_Haswell",
+        "Original authors: eigenraven, mitchej123, glowredman, caedis, vlaetansky, karyonix, sonic ether, id_miner, daxnitro"
       ],
       "credits": "The Angelica Team.",
-      "logoFile": "",
+      "logoFile": "angelica_logo.png",
       "screenshots": [],
       "parent": "",
       "dependencies": []
