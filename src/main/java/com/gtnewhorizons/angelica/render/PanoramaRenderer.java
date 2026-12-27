@@ -57,7 +57,7 @@ public class PanoramaRenderer {
 
     private static PanoramaRenderer instance;
 
-    private int fboA, fboB, texA, texB, cubeVao, cubeVbo, cubeIbo, emptyVao;
+    private int fboA, fboB, texA, texB, cubeVao, cubeVbo, cubeIbo, quadVao, quadVbo, quadIbo;
     private GlProgram<CubeUniforms> cubeProgram;
     private GlProgram<BlurUniforms> blurProgram;
     private GlProgram<BlitUniforms> blitProgram;
@@ -104,14 +104,14 @@ public class PanoramaRenderer {
         fboB = createFbo(texB);
 
         buildCubeGeometry();
-        emptyVao = GLSMVertexInput.glGenVertexArrays();
+        buildQuadGeometry();
         initShaders();
     }
 
     private void initShaders() {
         cubeProgram = loadProgram("angelica:panorama_cube", "angelica:panorama_cube", "angelica:panorama_cube", CubeUniforms::new);
-        blitProgram = loadProgram("angelica:panorama_blit", "angelica:panorama_blur", "angelica:panorama_blit", BlitUniforms::new);
-        blurProgram = loadProgram("angelica:panorama_blur", "angelica:panorama_blur", "angelica:panorama_blur", BlurUniforms::new);
+        blitProgram = loadProgram("angelica:panorama_blit", "angelica:panorama_screen", "angelica:panorama_blit", BlitUniforms::new);
+        blurProgram = loadProgram("angelica:panorama_blur", "angelica:panorama_screen", "angelica:panorama_blur", BlurUniforms::new);
         blurProgram.bind();
         blurProgram.getInterface().radius.setFloat(BLUR_RADIUS);
         blurProgram.unbind();
@@ -184,6 +184,37 @@ public class PanoramaRenderer {
         GLSMVertexInput.glBindVertexArray(0);
     }
 
+    private void buildQuadGeometry() {
+        final FloatBuffer vbuf = ByteBuffer.allocateDirect(4 * 5 * 4).order(ByteOrder.nativeOrder()).asFloatBuffer();
+        vbuf.put(-1.0f).put(-1.0f).put(0.0f).put(0.0f).put(0.0f);
+        vbuf.put(1.0f).put(-1.0f).put(0.0f).put(1.0f).put(0.0f);
+        vbuf.put(1.0f).put(1.0f).put(0.0f).put(1.0f).put(1.0f);
+        vbuf.put(-1.0f).put(1.0f).put(0.0f).put(0.0f).put(1.0f);
+        vbuf.flip();
+
+        final ShortBuffer ibuf = ByteBuffer.allocateDirect(6 * 2).order(ByteOrder.nativeOrder()).asShortBuffer();
+        ibuf.put((short) 0).put((short) 1).put((short) 2).put((short) 0).put((short) 2).put((short) 3);
+        ibuf.flip();
+
+        quadVao = GLSMVertexInput.glGenVertexArrays();
+        GLSMVertexInput.glBindVertexArray(quadVao);
+
+        quadVbo = GLSMBuffers.glGenBuffers();
+        GLSMBuffers.glBindBuffer(GL15.GL_ARRAY_BUFFER, quadVbo);
+        GLSMBuffers.glBufferData(GL15.GL_ARRAY_BUFFER, vbuf, GL15.GL_STATIC_DRAW);
+
+        GLSMVertexInput.glEnableVertexAttribArray(0);
+        GLSMVertexInput.glVertexAttribPointer(0, 3, GL11.GL_FLOAT, false, 20, 0);
+        GLSMVertexInput.glEnableVertexAttribArray(1);
+        GLSMVertexInput.glVertexAttribPointer(1, 2, GL11.GL_FLOAT, false, 20, 12);
+
+        quadIbo = GLSMBuffers.glGenBuffers();
+        GLSMBuffers.glBindBuffer(GL15.GL_ELEMENT_ARRAY_BUFFER, quadIbo);
+        GLSMBuffers.glBufferData(GL15.GL_ELEMENT_ARRAY_BUFFER, ibuf, GL15.GL_STATIC_DRAW);
+
+        GLSMVertexInput.glBindVertexArray(0);
+    }
+
     private static int createTexture() {
         final int tex = GLSMTextures.glGenTextures();
         GLSMTextures.bindTextureInternal(GL11.GL_TEXTURE_2D, tex);
@@ -239,9 +270,17 @@ public class PanoramaRenderer {
             GLSMBuffers.glDeleteBuffers(cubeIbo);
             cubeIbo = 0;
         }
-        if (emptyVao != 0) {
-            GLSMVertexInput.glDeleteVertexArrays(emptyVao);
-            emptyVao = 0;
+        if (quadVao != 0) {
+            GLSMVertexInput.glDeleteVertexArrays(quadVao);
+            quadVao = 0;
+        }
+        if (quadVbo != 0) {
+            GLSMBuffers.glDeleteBuffers(quadVbo);
+            quadVbo = 0;
+        }
+        if (quadIbo != 0) {
+            GLSMBuffers.glDeleteBuffers(quadIbo);
+            quadIbo = 0;
         }
         if (cubeProgram != null) {
             cubeProgram.delete();
@@ -281,7 +320,7 @@ public class PanoramaRenderer {
         GLSMBlend.disableBlend();
         blurProgram.bind();
         bindProgramForDraw(blurProgram);
-        forceBindVao(emptyVao);
+        forceBindVao(quadVao);
         GLSMTextures.glActiveTexture(GL13.GL_TEXTURE0);
 
         final BlurUniforms bu = blurProgram.getInterface();
@@ -289,12 +328,12 @@ public class PanoramaRenderer {
         forceBindFbo(fboB);
         GLSMTextures.bindTextureInternal(GL11.GL_TEXTURE_2D, texA);
         bu.direction.set(1.0f / FBO_SIZE, 0.0f);
-        GLSMDraws.glDrawArrays(GL11.GL_TRIANGLES, 0, 3);
+        GLSMDraws.glDrawElements(GL11.GL_TRIANGLES, 6, GL11.GL_UNSIGNED_SHORT, 0);
 
         forceBindFbo(fboA);
         GLSMTextures.bindTextureInternal(GL11.GL_TEXTURE_2D, texB);
         bu.direction.set(0.0f, 1.0f / FBO_SIZE);
-        GLSMDraws.glDrawArrays(GL11.GL_TRIANGLES, 0, 3);
+        GLSMDraws.glDrawElements(GL11.GL_TRIANGLES, 6, GL11.GL_UNSIGNED_SHORT, 0);
 
         if (!diagFinalDone) {
             diagFinalDone = true;
@@ -312,7 +351,7 @@ public class PanoramaRenderer {
         final float f1 = screenWidth > screenHeight ? 120.0F / screenWidth : 120.0F / screenHeight;
         blitProgram.getInterface().scaleV.setFloat(screenHeight * f1 / 256.0F);
         blitProgram.getInterface().scaleU.setFloat(screenWidth * f1 / 256.0F);
-        GLSMDraws.glDrawArrays(GL11.GL_TRIANGLES, 0, 3);
+        GLSMDraws.glDrawElements(GL11.GL_TRIANGLES, 6, GL11.GL_UNSIGNED_SHORT, 0);
 
         GLSMVertexInput.glBindVertexArray(0);
         blitProgram.unbind();
