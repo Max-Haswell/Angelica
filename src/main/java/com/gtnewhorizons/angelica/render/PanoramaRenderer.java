@@ -9,6 +9,7 @@ import com.gtnewhorizons.angelica.glsm.GLSMPrograms;
 import com.gtnewhorizons.angelica.glsm.GLSMRasterizer;
 import com.gtnewhorizons.angelica.glsm.GLSMTextures;
 import com.gtnewhorizons.angelica.glsm.GLSMVertexInput;
+import static com.gtnewhorizons.angelica.glsm.backend.BackendManager.RENDER_BACKEND;
 import com.gtnewhorizons.angelica.client.rendering.GlUniformFloat2v;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.ITextureObject;
@@ -28,6 +29,7 @@ import org.apache.logging.log4j.Logger;
 import org.joml.Matrix4f;
 import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GL20;
 import org.lwjgl.opengl.GL12;
 import org.lwjgl.opengl.GL13;
 import org.lwjgl.opengl.GL15;
@@ -66,6 +68,8 @@ public class PanoramaRenderer {
     private boolean diagCubeDone;
     private boolean diagFinalDone;
     private boolean diagScreenDone;
+    private boolean diagStateDone;
+    private boolean diagFaceDone;
 
     private final Matrix4f mvpScratch = new Matrix4f();
     private final Matrix4f projScratch = new Matrix4f();
@@ -182,13 +186,13 @@ public class PanoramaRenderer {
 
     private static int createTexture() {
         final int tex = GLSMTextures.glGenTextures();
-        GLSMTextures.glBindTexture(GL11.GL_TEXTURE_2D, tex);
+        GLSMTextures.bindTextureInternal(GL11.GL_TEXTURE_2D, tex);
         GLSMTextures.glTexImage2D(GL11.GL_TEXTURE_2D, 0, GL11.GL_RGBA8, FBO_SIZE, FBO_SIZE, 0, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, (ByteBuffer) null);
         GLSMTextures.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_LINEAR);
         GLSMTextures.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_LINEAR);
         GLSMTextures.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_S, GL12.GL_CLAMP_TO_EDGE);
         GLSMTextures.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_T, GL12.GL_CLAMP_TO_EDGE);
-        GLSMTextures.glBindTexture(GL11.GL_TEXTURE_2D, 0);
+        GLSMTextures.bindTextureInternal(GL11.GL_TEXTURE_2D, 0);
         return tex;
     }
 
@@ -263,7 +267,7 @@ public class PanoramaRenderer {
 
         mc.getFramebuffer().unbindFramebuffer();
         GLSMRasterizer.glViewport(0, 0, FBO_SIZE, FBO_SIZE);
-        GLSMFramebuffer.glBindFramebuffer(GL30.GL_FRAMEBUFFER, fboA);
+        forceBindFbo(fboA);
         GLSMBlend.glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
         GLSMFramebuffer.glClear(GL11.GL_COLOR_BUFFER_BIT);
 
@@ -276,19 +280,19 @@ public class PanoramaRenderer {
 
         GLSMBlend.disableBlend();
         blurProgram.bind();
-        forceSamplerZero(blurProgram);
-        GLSMVertexInput.glBindVertexArray(emptyVao);
+        bindProgramForDraw(blurProgram);
+        forceBindVao(emptyVao);
         GLSMTextures.glActiveTexture(GL13.GL_TEXTURE0);
 
         final BlurUniforms bu = blurProgram.getInterface();
 
-        GLSMFramebuffer.glBindFramebuffer(GL30.GL_FRAMEBUFFER, fboB);
-        GLSMTextures.glBindTexture(GL11.GL_TEXTURE_2D, texA);
+        forceBindFbo(fboB);
+        GLSMTextures.bindTextureInternal(GL11.GL_TEXTURE_2D, texA);
         bu.direction.set(1.0f / FBO_SIZE, 0.0f);
         GLSMDraws.glDrawArrays(GL11.GL_TRIANGLES, 0, 3);
 
-        GLSMFramebuffer.glBindFramebuffer(GL30.GL_FRAMEBUFFER, fboA);
-        GLSMTextures.glBindTexture(GL11.GL_TEXTURE_2D, texB);
+        forceBindFbo(fboA);
+        GLSMTextures.bindTextureInternal(GL11.GL_TEXTURE_2D, texB);
         bu.direction.set(0.0f, 1.0f / FBO_SIZE);
         GLSMDraws.glDrawArrays(GL11.GL_TRIANGLES, 0, 3);
 
@@ -297,12 +301,13 @@ public class PanoramaRenderer {
             logFboSample("afterBlur");
         }
 
+        GLSMFramebuffer.glBindFramebuffer(GL30.GL_FRAMEBUFFER, 0);
         mc.getFramebuffer().bindFramebuffer(true);
         GLSMRasterizer.glViewport(0, 0, mc.displayWidth, mc.displayHeight);
 
         blitProgram.bind();
-        forceSamplerZero(blitProgram);
-        GLSMTextures.glBindTexture(GL11.GL_TEXTURE_2D, texA);
+        bindProgramForDraw(blitProgram);
+        GLSMTextures.bindTextureInternal(GL11.GL_TEXTURE_2D, texA);
 
         final float f1 = screenWidth > screenHeight ? 120.0F / screenWidth : 120.0F / screenHeight;
         blitProgram.getInterface().scaleV.setFloat(screenHeight * f1 / 256.0F);
@@ -327,11 +332,49 @@ public class PanoramaRenderer {
         GLSMPrograms.glUniform1i(GLSMPrograms.glGetUniformLocation(program.handle(), "u_Texture"), 0);
     }
 
+    private static void bindProgramForDraw(GlProgram<?> program) {
+        // Embeddium binds programs through its own RenderSystem, bypassing GLSM tracking; force the
+        // tracked active program as well so GLSMDraws' FFP emulation does not hijack the draw.
+        GLSMPrograms.glUseProgram(program.handle());
+        forceSamplerZero(program);
+    }
+
+    private static void forceBindVao(int vao) {
+        // GLSM skips backend binds it believes are already in effect; binding 0 first guarantees
+        // the target bind reaches the backend even if tracking desynced from the backend.
+        GLSMVertexInput.glBindVertexArray(0);
+        GLSMVertexInput.glBindVertexArray(vao);
+    }
+
+    private static void forceBindFbo(int fbo) {
+        GLSMFramebuffer.glBindFramebuffer(GL30.GL_FRAMEBUFFER, 0);
+        GLSMFramebuffer.glBindFramebuffer(GL30.GL_FRAMEBUFFER, fbo);
+    }
+
+    private void logStateSnapshot(int faceTexId) {
+        try {
+            LOGGER.info("[PanoramaDiag] state beforeFirstCubeDraw believed{drawFB={}, vao={}, prog={}, tex0={}} backend{drawFB={}, vao={}, prog={}, tex0={}} cubeProg={} fboA={} faceTex={}",
+                GLSMFramebuffer.getDrawFramebuffer(),
+                GLSMVertexInput.getBoundVAO(),
+                GLSMPrograms.getActiveProgram(),
+                GLSMTextures.getTextures().getTextureUnitBindings(0).getBinding(),
+                RENDER_BACKEND.getInteger(GL30.GL_FRAMEBUFFER_BINDING),
+                RENDER_BACKEND.getInteger(GL30.GL_VERTEX_ARRAY_BINDING),
+                RENDER_BACKEND.getInteger(GL20.GL_CURRENT_PROGRAM),
+                RENDER_BACKEND.getInteger(GL11.GL_TEXTURE_BINDING_2D),
+                cubeProgram.handle(),
+                fboA,
+                faceTexId);
+        } catch (Throwable t) {
+            LOGGER.warn("[PanoramaDiag] state snapshot failed", t);
+        }
+    }
+
     // One-time readback diagnostics (first frame only) to localize panorama pipeline failures.
     private void logFboSample(String stage) {
         try {
             final ByteBuffer buf = BufferUtils.createByteBuffer(FBO_SIZE * FBO_SIZE * 4);
-            GLSMTextures.glBindTexture(GL11.GL_TEXTURE_2D, texA);
+            GLSMTextures.bindTextureInternal(GL11.GL_TEXTURE_2D, texA);
             GLSMTextures.glGetTexImage(GL11.GL_TEXTURE_2D, 0, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, buf);
             LOGGER.info("[PanoramaDiag] {} texA topCentre={} centre={} bottomCentre={}",
                 stage,
@@ -349,12 +392,12 @@ public class PanoramaRenderer {
             final int h = mc.getFramebuffer().framebufferHeight;
             if (w <= 0 || h <= 0) return;
             final ByteBuffer buf = BufferUtils.createByteBuffer(w * h * 4);
-            GLSMTextures.glBindTexture(GL11.GL_TEXTURE_2D, mc.getFramebuffer().framebufferTexture);
+            GLSMTextures.bindTextureInternal(GL11.GL_TEXTURE_2D, mc.getFramebuffer().framebufferTexture);
             GLSMTextures.glGetTexImage(GL11.GL_TEXTURE_2D, 0, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, buf);
             LOGGER.info("[PanoramaDiag] afterBlit screen centre={} topCentre={}",
                 texel(buf, w, w / 2, h / 2),
                 texel(buf, w, w / 2, h - 8));
-            GLSMTextures.glBindTexture(GL11.GL_TEXTURE_2D, texA);
+            GLSMTextures.bindTextureInternal(GL11.GL_TEXTURE_2D, texA);
         } catch (Throwable t) {
             LOGGER.warn("[PanoramaDiag] afterBlit sample failed", t);
         }
@@ -380,8 +423,8 @@ public class PanoramaRenderer {
         GLSMDepthStencilAlpha.glDepthMask(false);
 
         cubeProgram.bind();
-        forceSamplerZero(cubeProgram);
-        GLSMVertexInput.glBindVertexArray(cubeVao);
+        bindProgramForDraw(cubeProgram);
+        forceBindVao(cubeVao);
         GLSMTextures.glActiveTexture(GL13.GL_TEXTURE0);
 
         final CubeUniforms cu = cubeProgram.getInterface();
@@ -400,8 +443,19 @@ public class PanoramaRenderer {
                 faceTexture = new SimpleTexture(panoramaPaths[face]);
                 mc.getTextureManager().loadTexture(panoramaPaths[face], faceTexture);
             }
-            GLSMTextures.glBindTexture(GL11.GL_TEXTURE_2D, faceTexture.getGlTextureId());
+            GLSMTextures.bindTextureInternal(GL11.GL_TEXTURE_2D, faceTexture.getGlTextureId());
+
+            if (!diagStateDone && face == 0) {
+                diagStateDone = true;
+                logStateSnapshot(faceTexture.getGlTextureId());
+            }
+
             GLSMDraws.glDrawElements(GL11.GL_TRIANGLES, INDICES_PER_FACE, GL11.GL_UNSIGNED_SHORT, 0);
+
+            if (!diagFaceDone && face == 0) {
+                diagFaceDone = true;
+                logFboSample("afterFace0");
+            }
         }
 
         GLSMVertexInput.glBindVertexArray(0);
