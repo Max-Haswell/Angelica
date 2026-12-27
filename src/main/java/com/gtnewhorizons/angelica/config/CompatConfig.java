@@ -3,6 +3,7 @@ package com.gtnewhorizons.angelica.config;
 import com.gtnewhorizon.gtnhlib.config.Config;
 
 @Config(modid = "angelica", filename = "angelica-compat", category = "compat")
+@Config.LangKeyPattern(pattern = "%mod.%cat.%field", fullyQualified = true)
 public class CompatConfig {
 
     @Config.Comment("Apply fixes to the LOTR mod")

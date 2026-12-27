@@ -3,6 +3,7 @@ package com.gtnewhorizons.angelica.config;
 import com.gtnewhorizon.gtnhlib.config.Config;
 
 @Config(modid = "angelica", category = "customfont")
+@Config.LangKeyPattern(pattern = "%mod.%cat.%field", fullyQualified = true)
 public class FontConfig {
     @Config.Comment("Whether or not to use custom fonts when drawing text.")
     @Config.DefaultBoolean(false)

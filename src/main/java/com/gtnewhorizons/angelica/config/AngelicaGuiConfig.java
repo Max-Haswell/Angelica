@@ -1,18 +1,25 @@
 package com.gtnewhorizons.angelica.config;
 
 import com.gtnewhorizon.gtnhlib.config.ConfigException;
-import com.gtnewhorizon.gtnhlib.config.SimpleGuiConfig;
-import net.minecraft.client.gui.GuiScreen;
+import com.gtnewhorizon.gtnhlib.config.ConfigurationManager;
 
-public class AngelicaGuiConfig extends SimpleGuiConfig {
+import cpw.mods.fml.client.config.GuiConfig;
+import net.minecraft.client.gui.GuiScreen;
+import net.minecraft.util.StatCollector;
+
+public class AngelicaGuiConfig extends GuiConfig {
+
     public AngelicaGuiConfig(GuiScreen parent) throws ConfigException {
-        super(parent,
-            "angelica",
-            "Angelica",
-            true,
-            AngelicaConfig.class,
-            CompatConfig.class,
-            FontConfig.class
-        );
+        super(
+                parent,
+                ConfigurationManager.getConfigElementsMulti(
+                        true,
+                        AngelicaConfig.class,
+                        CompatConfig.class,
+                        FontConfig.class),
+                "angelica",
+                false,
+                false,
+                StatCollector.translateToLocal("angelica.configgui.title"));
     }
 }

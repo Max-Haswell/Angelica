@@ -6,6 +6,7 @@ import com.gtnewhorizons.angelica.rendering.culling.GpuCulling;
 import net.coderbot.iris.shadows.ShadowGraphGate;
 
 @Config(modid = "angelica", filename = "angelica-modules")
+@Config.LangKeyPattern(pattern = "%mod.%cat.%field", fullyQualified = true)
 public class AngelicaConfig {
     @Config.Comment("Enable multi-threaded chunk building for improved performance")
     @Config.DefaultBoolean(true)
@@ -290,6 +291,7 @@ public class AngelicaConfig {
     @Config.Comment("Enables PBR atlas dumping")
     @Config.DefaultBoolean(false)
     @Config.Name("Enable PBR Debug")
+    @Config.LangKey("angelica.general.enablepbrdebug")
     public static boolean enablePBRDebug;
 
     @Config.Comment("Enable Zoom")
@@ -434,6 +436,7 @@ public class AngelicaConfig {
     public static float shadowGraphHorizonScale;
 
     @Config.Comment("ASM transformer exclusion narrowing for mod compatibility. Disable per-mod if narrowing causes class loading issues.")
+    @Config.LangKey("angelica.general.transformercompat")
     public static TransformerCompat transformerCompat = new TransformerCompat();
 
     public static class TransformerCompat {
