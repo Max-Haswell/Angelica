@@ -10,7 +10,7 @@ launchwrapper = "1.12"
 lwjgl3 = "3.4.3"
 # Must equal the LWJGL release shipped by lwjgl3ify. Do not bump without bumping lwjgl3ify.
 lwjgl3Release = "3.4.3"
-lwjgl3ify = "v25"
+lwjgl3ify = "3.2.3"
 
 vulkanSdk = "1.4.363.1"
 

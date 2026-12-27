@@ -18,7 +18,7 @@ import static com.gtnewhorizons.angelica.AngelicaMod.MOD_ID;
         version = Tags.VERSION,
         dependencies = """
             required-after:gtnhlib@[0.11.19,);\
-            before:lwjgl3ify@[1.5.3,);\
+            before:lwjgl3ify@[3.2.3,);\
             after:hodgepodge@[2.4.4,);\
             after:CodeChickenCore@[1.2.0,);\
             after:archaicfix@[0.7.0,);\
