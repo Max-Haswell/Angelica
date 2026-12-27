@@ -12,6 +12,7 @@ import com.gtnewhorizons.angelica.glsm.GLSMVertexInput;
 import com.gtnewhorizons.angelica.client.rendering.GlUniformFloat2v;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.ITextureObject;
+import net.minecraft.client.renderer.texture.SimpleTexture;
 import net.minecraft.util.MathHelper;
 import net.minecraft.util.ResourceLocation;
 import org.embeddedt.embeddium.impl.gl.shader.GlProgram;
@@ -393,7 +394,12 @@ public class PanoramaRenderer {
             // TextureUtil's own bound-texture cache, which can skip the GLSM bind while the backend
             // holds a different texture (e.g. an FBO texture bound by the blur/blit passes), leaving
             // the cube program sampling the wrong texture.
-            final ITextureObject faceTexture = mc.getTextureManager().getTexture(panoramaPaths[face]);
+            // TextureManager.getTexture returns null for not-yet-loaded textures (bindTexture is what loads them)
+            ITextureObject faceTexture = mc.getTextureManager().getTexture(panoramaPaths[face]);
+            if (faceTexture == null) {
+                faceTexture = new SimpleTexture(panoramaPaths[face]);
+                mc.getTextureManager().loadTexture(panoramaPaths[face], faceTexture);
+            }
             GLSMTextures.glBindTexture(GL11.GL_TEXTURE_2D, faceTexture.getGlTextureId());
             GLSMDraws.glDrawElements(GL11.GL_TRIANGLES, INDICES_PER_FACE, GL11.GL_UNSIGNED_SHORT, 0);
         }
