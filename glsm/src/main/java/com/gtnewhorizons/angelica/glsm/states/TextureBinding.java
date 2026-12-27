@@ -4,7 +4,15 @@ import com.gtnewhorizons.angelica.glsm.texture.TextureInfo;
 import com.gtnewhorizons.angelica.glsm.texture.TextureInfoCache;
 import com.gtnewhorizons.angelica.glsm.texture.TextureTargets;
 
+import java.util.Arrays;
+
 public class TextureBinding implements ISettableState<TextureBinding> {
+
+    @Override
+    public int hashCode() {
+        return Arrays.hashCode(bindings);
+    }
+
     protected final int[] bindings = new int[TextureTargets.TARGET_COUNT];
     private int targetIndex = TextureTargets.TEXTURE_2D;
     private int backendTargets;

@@ -77,7 +77,7 @@ public class LineRenderer {
         this.sx = properties.getDouble("sx", 0.0);
         this.sy = properties.getDouble("sy", 0.0);
         this.sz = properties.getDouble("sz", 0.0);
-        this.segments = properties.getInt("segments", segments);
+        this.segments = Math.max(1, properties.getInt("segments", segments));
         this.tileFactor = properties.getDouble("tileFactor", 24.0);
         keyboard = new InputHandler(name, properties.getBoolean("debug", false));
     }
@@ -149,11 +149,6 @@ public class LineRenderer {
                 (int) t,
                 len * t,
                 len * t / segments);
-            System.out.printf("width=%f\n", w);
-            System.out.printf("tileFactor=%f\n", t);
-            System.out.printf("sx=%f\n", sx + plusSX);
-            System.out.printf("sy=%f\n", sy + plusSY);
-            System.out.printf("sz=%f\n", sz + plusSZ);
         }
         len *= t / segments;
         for (int i = 1; i <= segments; i++) {

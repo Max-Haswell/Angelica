@@ -100,6 +100,11 @@ public class BooleanState implements ISettableState<BooleanState> {
     }
 
     @Override
+    public int hashCode() {
+        return Boolean.hashCode(enabled);
+    }
+
+    @Override
     public BooleanState copy() {
         return new BooleanState(this.glCap).set(this);
     }

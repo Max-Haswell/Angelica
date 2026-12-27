@@ -20,6 +20,9 @@ import de.odysseus.ithaka.digraph.Digraphs;
 import de.odysseus.ithaka.digraph.EdgeWeights;
 import de.odysseus.ithaka.digraph.MapDigraph;
 
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.OptionalInt;
@@ -34,6 +37,9 @@ import java.util.concurrent.Future;
  * Abstract feedback arc set provider.
  */
 public abstract class AbstractFeedbackArcSetProvider implements FeedbackArcSetProvider {
+
+	private static final Logger LOGGER = LogManager.getLogger("Angelica/FAS");
+
 	class FeedbackTask<V> implements Callable<FeedbackArcSet<V>> {
 		final Digraph<V> digraph;
 		final EdgeWeights<? super V> weights;
@@ -161,8 +167,12 @@ public abstract class AbstractFeedbackArcSetProvider implements FeedbackArcSetPr
 				for (Future<FeedbackArcSet<V>> future : executor.invokeAll(tasks)) {
 					result.add(future.get());
 				}
-			} catch (ExecutionException | InterruptedException e) {
-				e.printStackTrace();
+			} catch (InterruptedException e) {
+				Thread.currentThread().interrupt();
+				LOGGER.warn("Feedback arc set computation interrupted", e);
+				return null;
+			} catch (ExecutionException e) {
+				LOGGER.warn("Feedback arc set computation failed", e);
 				return null; // should not happen
 			}
 		}

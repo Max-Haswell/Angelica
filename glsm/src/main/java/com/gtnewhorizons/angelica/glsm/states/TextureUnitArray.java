@@ -13,6 +13,7 @@ import org.lwjgl.opengl.GL13;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 public class TextureUnitArray {
     private final List<IStateStack<?>> idStacks = new ArrayList<>();
@@ -162,6 +163,25 @@ public class TextureUnitArray {
             if (!texGenQStates[i].sameAs(textureUnitArray.texGenQStates[i])) return false;
         }
         return true;
+    }
+
+    @Override
+    public int hashCode() {
+        int result = 1;
+        for (int i = 0; i < GLStateManager.MAX_ACTIVE_TEXTURE_UNITS; i++) {
+            result = 31 * result + Objects.hashCode(bindings[i]);
+        }
+        for (int i = 0; i < GLStateManager.MAX_TEXTURE_COORDS; i++) {
+            result = 31 * result + Objects.hashCode(states[i]);
+            result = 31 * result + Objects.hashCode(texture1DStates[i]);
+            result = 31 * result + Objects.hashCode(texture3DStates[i]);
+            result = 31 * result + Objects.hashCode(textureCubeMapStates[i]);
+            result = 31 * result + Objects.hashCode(texGenSStates[i]);
+            result = 31 * result + Objects.hashCode(texGenTStates[i]);
+            result = 31 * result + Objects.hashCode(texGenRStates[i]);
+            result = 31 * result + Objects.hashCode(texGenQStates[i]);
+        }
+        return result;
     }
 
 }
