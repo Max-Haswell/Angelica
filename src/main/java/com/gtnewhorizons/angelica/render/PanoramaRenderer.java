@@ -115,6 +115,7 @@ public class PanoramaRenderer {
         blurProgram.bind();
         blurProgram.getInterface().radius.setFloat(BLUR_RADIUS);
         blurProgram.unbind();
+        GLSMPrograms.glUseProgram(0);
     }
 
     public static <T> GlProgram<T> loadProgram(String name, String vertBase, String fragBase, Function<ShaderBindingContext, T> factory) {
@@ -129,6 +130,7 @@ public class PanoramaRenderer {
             program.bind();
             GLSMPrograms.glUniform1i(GLSMPrograms.glGetUniformLocation(program.handle(), "u_Texture"), 0);
             program.unbind();
+            GLSMPrograms.glUseProgram(0);
             return program;
         } finally {
             vert.delete();
@@ -355,6 +357,8 @@ public class PanoramaRenderer {
 
         GLSMVertexInput.glBindVertexArray(0);
         blitProgram.unbind();
+        // Embeddium unbinds on the backend only; keep GLSM tracking in sync so FFP emulation resumes for vanilla draws
+        GLSMPrograms.glUseProgram(0);
 
         if (diagFinalDone && !diagScreenDone) {
             diagScreenDone = true;
@@ -499,6 +503,8 @@ public class PanoramaRenderer {
 
         GLSMVertexInput.glBindVertexArray(0);
         cubeProgram.unbind();
+        // Embeddium unbinds on the backend only; keep GLSM tracking in sync so FFP emulation resumes for vanilla draws
+        GLSMPrograms.glUseProgram(0);
         GLSMDepthStencilAlpha.glDepthMask(true);
     }
 
