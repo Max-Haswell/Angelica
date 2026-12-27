@@ -9,7 +9,6 @@ import com.gtnewhorizons.angelica.glsm.GLSMPrograms;
 import com.gtnewhorizons.angelica.glsm.GLSMRasterizer;
 import com.gtnewhorizons.angelica.glsm.GLSMTextures;
 import com.gtnewhorizons.angelica.glsm.GLSMVertexInput;
-import static com.gtnewhorizons.angelica.glsm.backend.BackendManager.RENDER_BACKEND;
 import com.gtnewhorizons.angelica.client.rendering.GlUniformFloat2v;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.ITextureObject;
@@ -24,12 +23,8 @@ import org.embeddedt.embeddium.impl.gl.shader.ShaderType;
 import org.embeddedt.embeddium.impl.gl.shader.uniform.GlUniformFloat;
 import org.embeddedt.embeddium.impl.gl.shader.uniform.GlUniformMatrix4f;
 import org.embeddedt.embeddium.impl.render.shader.ShaderLoader;
-import org.apache.logging.log4j.LogManager;
-import org.apache.logging.log4j.Logger;
 import org.joml.Matrix4f;
-import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL11;
-import org.lwjgl.opengl.GL20;
 import org.lwjgl.opengl.GL12;
 import org.lwjgl.opengl.GL13;
 import org.lwjgl.opengl.GL15;
@@ -62,14 +57,6 @@ public class PanoramaRenderer {
     private GlProgram<BlurUniforms> blurProgram;
     private GlProgram<BlitUniforms> blitProgram;
     private boolean initialized;
-
-    private static final Logger LOGGER = LogManager.getLogger("Angelica");
-
-    private boolean diagCubeDone;
-    private boolean diagFinalDone;
-    private boolean diagScreenDone;
-    private boolean diagStateDone;
-    private boolean diagFaceDone;
 
     private final Matrix4f mvpScratch = new Matrix4f();
     private final Matrix4f projScratch = new Matrix4f();
@@ -314,11 +301,6 @@ public class PanoramaRenderer {
 
         drawCubeFaces(panoramaTimer, partialTicks, panoramaPaths, mc);
 
-        if (!diagCubeDone) {
-            diagCubeDone = true;
-            logFboSample("afterCube");
-        }
-
         GLSMBlend.disableBlend();
         blurProgram.bind();
         bindProgramForDraw(blurProgram);
@@ -337,11 +319,6 @@ public class PanoramaRenderer {
         bu.direction.set(0.0f, 1.0f / FBO_SIZE);
         GLSMDraws.glDrawElements(GL11.GL_TRIANGLES, 6, GL11.GL_UNSIGNED_SHORT, 0);
 
-        if (!diagFinalDone) {
-            diagFinalDone = true;
-            logFboSample("afterBlur");
-        }
-
         GLSMFramebuffer.glBindFramebuffer(GL30.GL_FRAMEBUFFER, 0);
         mc.getFramebuffer().bindFramebuffer(true);
         GLSMRasterizer.glViewport(0, 0, mc.displayWidth, mc.displayHeight);
@@ -359,11 +336,6 @@ public class PanoramaRenderer {
         blitProgram.unbind();
         // Embeddium unbinds on the backend only; keep GLSM tracking in sync so FFP emulation resumes for vanilla draws
         GLSMPrograms.glUseProgram(0);
-
-        if (diagFinalDone && !diagScreenDone) {
-            diagScreenDone = true;
-            logScreenSample(mc);
-        }
 
         GLSMDepthStencilAlpha.disableDepthTest();
         GLSMRasterizer.disableCull();
@@ -394,63 +366,9 @@ public class PanoramaRenderer {
         GLSMFramebuffer.glBindFramebuffer(GL30.GL_FRAMEBUFFER, fbo);
     }
 
-    private void logStateSnapshot(int faceTexId) {
-        try {
-            LOGGER.info("[PanoramaDiag] state beforeFirstCubeDraw believed{drawFB={}, vao={}, prog={}, tex0={}} backend{drawFB={}, vao={}, prog={}, tex0={}} cubeProg={} fboA={} faceTex={}",
-                GLSMFramebuffer.getDrawFramebuffer(),
-                GLSMVertexInput.getBoundVAO(),
-                GLSMPrograms.getActiveProgram(),
-                GLSMTextures.getTextures().getTextureUnitBindings(0).getBinding(),
-                RENDER_BACKEND.getInteger(GL30.GL_FRAMEBUFFER_BINDING),
-                RENDER_BACKEND.getInteger(GL30.GL_VERTEX_ARRAY_BINDING),
-                RENDER_BACKEND.getInteger(GL20.GL_CURRENT_PROGRAM),
-                RENDER_BACKEND.getInteger(GL11.GL_TEXTURE_BINDING_2D),
-                cubeProgram.handle(),
-                fboA,
-                faceTexId);
-        } catch (Throwable t) {
-            LOGGER.warn("[PanoramaDiag] state snapshot failed", t);
-        }
-    }
 
-    // One-time readback diagnostics (first frame only) to localize panorama pipeline failures.
-    private void logFboSample(String stage) {
-        try {
-            final ByteBuffer buf = BufferUtils.createByteBuffer(FBO_SIZE * FBO_SIZE * 4);
-            GLSMTextures.bindTextureInternal(GL11.GL_TEXTURE_2D, texA);
-            GLSMTextures.glGetTexImage(GL11.GL_TEXTURE_2D, 0, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, buf);
-            LOGGER.info("[PanoramaDiag] {} texA topCentre={} centre={} bottomCentre={}",
-                stage,
-                texel(buf, FBO_SIZE, FBO_SIZE / 2, FBO_SIZE - 8),
-                texel(buf, FBO_SIZE, FBO_SIZE / 2, FBO_SIZE / 2),
-                texel(buf, FBO_SIZE, FBO_SIZE / 2, 8));
-        } catch (Throwable t) {
-            LOGGER.warn("[PanoramaDiag] {} sample failed", stage, t);
-        }
-    }
 
-    private void logScreenSample(Minecraft mc) {
-        try {
-            final int w = mc.getFramebuffer().framebufferWidth;
-            final int h = mc.getFramebuffer().framebufferHeight;
-            if (w <= 0 || h <= 0) return;
-            final ByteBuffer buf = BufferUtils.createByteBuffer(w * h * 4);
-            GLSMTextures.bindTextureInternal(GL11.GL_TEXTURE_2D, mc.getFramebuffer().framebufferTexture);
-            GLSMTextures.glGetTexImage(GL11.GL_TEXTURE_2D, 0, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, buf);
-            LOGGER.info("[PanoramaDiag] afterBlit screen centre={} topCentre={}",
-                texel(buf, w, w / 2, h / 2),
-                texel(buf, w, w / 2, h - 8));
-            GLSMTextures.bindTextureInternal(GL11.GL_TEXTURE_2D, texA);
-        } catch (Throwable t) {
-            LOGGER.warn("[PanoramaDiag] afterBlit sample failed", t);
-        }
-    }
 
-    private static String texel(ByteBuffer buf, int width, int x, int y) {
-        final int i = (y * width + x) * 4;
-        if (i < 0 || i + 3 >= buf.capacity()) return "oob";
-        return String.format("#%02X%02X%02X/%d", buf.get(i) & 0xFF, buf.get(i + 1) & 0xFF, buf.get(i + 2) & 0xFF, buf.get(i + 3) & 0xFF);
-    }
 
     private void drawCubeFaces(int panoramaTimer, float partialTicks, ResourceLocation[] panoramaPaths, Minecraft mc) {
         final float pitch = MathHelper.sin(((float) panoramaTimer + partialTicks) / 400.0F) * 25.0F + 20.0F;
@@ -488,17 +406,7 @@ public class PanoramaRenderer {
             }
             GLSMTextures.bindTextureInternal(GL11.GL_TEXTURE_2D, faceTexture.getGlTextureId());
 
-            if (!diagStateDone && face == 0) {
-                diagStateDone = true;
-                logStateSnapshot(faceTexture.getGlTextureId());
-            }
-
             GLSMDraws.glDrawElements(GL11.GL_TRIANGLES, INDICES_PER_FACE, GL11.GL_UNSIGNED_SHORT, 0);
-
-            if (!diagFaceDone && face == 0) {
-                diagFaceDone = true;
-                logFboSample("afterFace0");
-            }
         }
 
         GLSMVertexInput.glBindVertexArray(0);
