@@ -17,6 +17,18 @@ class IncludeGraphTest {
     Path root;
 
     @Test
+    void missingIncludeFromSelfIncludingFileIsReported() throws IOException {
+        final AbsolutePackPath source = AbsolutePackPath.fromAbsolutePath("/final.fsh");
+        final AbsolutePackPath missing = AbsolutePackPath.fromAbsolutePath("/missing.fsh");
+        Files.writeString(root.resolve("final.fsh"), "#include \"missing.fsh\"\n#include \"final.fsh\"\n");
+
+        final IncludeGraph graph = new IncludeGraph(root, ImmutableList.of(source));
+
+        assertTrue(graph.getFailures().containsKey(missing));
+        assertTrue(graph.getFailures().containsKey(source));
+    }
+
+    @Test
     void nonTrivialCycleIsReportedWithoutInvalidLineLookup() throws IOException {
         Files.writeString(root.resolve("a.fsh"), "#include \"b.fsh\"\n");
         Files.writeString(root.resolve("b.fsh"), "#include \"a.fsh\"\n");

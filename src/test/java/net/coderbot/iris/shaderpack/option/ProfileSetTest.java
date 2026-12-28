@@ -25,6 +25,20 @@ class ProfileSetTest {
 	}
 
 	@Test
+	void nestedSharedDependencyIsNotMistakenForCycle() {
+		Map<String, List<String>> tree = Map.of(
+			"root", List.of("profile.left", "profile.right"),
+			"left", List.of("profile.shared"),
+			"right", List.of("profile.shared"),
+			"shared", List.of("program.enabled")
+		);
+
+		ProfileSet profiles = ProfileSet.fromTree(tree, options());
+
+		assertEquals(4, profiles.size());
+	}
+
+	@Test
 	void actualDependencyCycleIsStillRejected() {
 		Map<String, List<String>> tree = Map.of(
 			"first", List.of("profile.second"),

@@ -72,6 +72,9 @@ public class IncludeGraph {
 		Map<AbsolutePackPath, Integer> lineNumberInclude = new HashMap<>();
 
 		Map<AbsolutePackPath, FileNode> nodes = new HashMap<>();
+		// Keep successfully parsed nodes for diagnostics even when a self-include
+		// excludes the node from the graph itself.
+		Map<AbsolutePackPath, FileNode> loadedNodes = new HashMap<>();
 		Map<AbsolutePackPath, RusticError> failures = new HashMap<>();
 
 		List<AbsolutePackPath> queue = new ArrayList<>(startingPaths);
@@ -106,7 +109,11 @@ public class IncludeGraph {
 					detailMessage = "IO error";
 				}
 
-				String badLine = nodes.get(src).getLines().get(lineNumberInclude.get(next)).trim();
+				FileNode sourceNode = loadedNodes.get(src);
+				if (sourceNode == null) {
+					throw new IllegalStateException("Missing source node while reporting failed include " + next.getPathString(), e);
+				}
+				String badLine = sourceNode.getLines().get(lineNumberInclude.get(next)).trim();
 
 				RusticError topLevelError = new RusticError("error", topLevelMessage, detailMessage, src.getPathString(),
 					lineNumberInclude.get(next) + 1, badLine);
@@ -119,6 +126,7 @@ public class IncludeGraph {
 			ImmutableList<String> lines = read.lines();
 
 			FileNode node = new FileNode(next, lines);
+			loadedNodes.put(next, node);
 			boolean selfInclude = false;
 
 			for (Map.Entry<Integer, AbsolutePackPath> include : node.getIncludes().entrySet()) {
