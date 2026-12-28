@@ -295,6 +295,10 @@ class EntityTextureAtlasGLTest {
             for (int i = 0; i < filling.length; i++) filling[i] = blankTexture(large);
             for (int i = 0; i < filling.length - 1; i++) assertNotNull(EntityTextureAtlas.INSTANCE.slotFor(filling[i], false), "large texture " + i);
             assertNull(EntityTextureAtlas.INSTANCE.slotFor(filling[filling.length - 1], false), "no page has room for another 512");
+            GLSMTextures.glDeleteTextures(filling[0]);
+            filling[0] = 0;
+            EntityTextureAtlas.INSTANCE.recycleReleasedRegions();
+            assertNotNull(EntityTextureAtlas.INSTANCE.slotFor(filling[filling.length - 1], false), "a failed allocation is retried after a region is recycled");
             assertNotNull(EntityTextureAtlas.INSTANCE.slotFor(small, false), "shelves still have room for a small texture");
         } finally {
             for (int id : filling) if (id != 0) GLSMTextures.glDeleteTextures(id);

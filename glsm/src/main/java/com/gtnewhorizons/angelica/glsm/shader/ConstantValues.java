@@ -171,7 +171,24 @@ final class ConstantValues {
         return new Value(type.withLength(arguments.size()), words);
     }
 
+    private static @Nullable Value matrixFromMatrix(Type type, Value argument) {
+        if (argument.type.length != NOT_ARRAY) return null;
+        final Value from = convert(argument, type.kind);
+        final int[] words = new int[type.components()];
+        final int one = type.kind == Kind.FLOAT ? Float.floatToRawIntBits(1.0f) : 1;
+        for (int d = 0; d < Math.min(type.columns, type.rows); d++) words[d * type.rows + d] = one;
+        for (int column = 0; column < Math.min(type.columns, from.type.columns); column++) {
+            for (int row = 0; row < Math.min(type.rows, from.type.rows); row++) {
+                words[column * type.rows + row] = from.words[column * from.type.rows + row];
+            }
+        }
+        return new Value(type, words);
+    }
+
     private static @Nullable Value construct(Type type, List<Value> arguments) {
+        if (arguments.size() == 1 && type.columns > 1 && arguments.get(0).type.columns > 1) {
+            return matrixFromMatrix(type, arguments.get(0));
+        }
         final int[] words = new int[type.components()];
         final Value first = convert(arguments.get(0), type.kind);
         if (arguments.size() == 1 && first.type.isScalar()) {
@@ -183,7 +200,11 @@ final class ConstantValues {
         for (Value argument : arguments) {
             if (argument.type.length != NOT_ARRAY || type.columns > 1 && argument.type.columns > 1) return null;
             final Value converted = convert(argument, type.kind);
-            for (int i = 0; i < converted.words.length && at < words.length; i++) words[at++] = converted.words[i];
+            // A single non-scalar argument can be shortened; otherwise every component must be consumed.
+            final int count = Math.min(converted.words.length, words.length - at);
+            if (arguments.size() > 1 && count != converted.words.length) return null;
+            System.arraycopy(converted.words, 0, words, at, count);
+            at += count;
         }
         return at == words.length ? new Value(type, words) : null;
     }

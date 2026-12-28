@@ -1130,6 +1130,8 @@ public final class ModelPartBatcher {
         lastLayer = null;
         loggedMaterialBails.clear();
         lastBoundLocation = null;
+        lastBoundGlId = -1;
+        lastBoundGlintSlot = ShaderGlint.NO_TINT;
     }
 
     public String getDebugString() {

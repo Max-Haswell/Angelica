@@ -659,4 +659,17 @@ class TesrLayerStateTest {
         assertTrue(unitTexIdentity(), "an identity unit 0 must read as identity while a non-identity unit 1 is active");
         GLSMTextures.glActiveTexture(GL13.GL_TEXTURE0);
     }
+
+    @Test
+    void clearResetsBoundTextureMetadata() {
+        ModelPartBatcher.onTextureBind(new ResourceLocation("angelica", "test/clear"), 123);
+        ModelPartBatcher.onTextureSwap(123, 2);
+        ModelPartBatcher.INSTANCE.clear();
+
+        assertNull(Reflect.getStatic(ModelPartBatcher.class, "lastBoundLocation"));
+        final int glId = Reflect.getStatic(ModelPartBatcher.class, "lastBoundGlId");
+        final int glintSlot = Reflect.getStatic(ModelPartBatcher.class, "lastBoundGlintSlot");
+        assertEquals(-1, glId);
+        assertEquals(ShaderGlint.NO_TINT, glintSlot);
+    }
 }

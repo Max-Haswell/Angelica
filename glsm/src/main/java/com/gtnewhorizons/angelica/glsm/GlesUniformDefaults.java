@@ -46,7 +46,8 @@ final class GlesUniformDefaults {
         for (int i = 0; i < count; i++) {
             final String name = RENDER_BACKEND.getActiveUniform(program, i, maxLength, sizeType);
             final int[] words = defaults.get(name.endsWith("[0]") ? name.substring(0, name.length() - 3) : name);
-            if (words == null) continue;
+            // Empty arrays mark unevaluated initializers; leave the driver default untouched.
+            if (words == null || words.length == 0) continue;
             final IntBuffer buffer = BufferUtils.createIntBuffer(words.length);
             buffer.put(words).flip();
             RENDER_BACKEND.uniformWords(RENDER_BACKEND.getUniformLocation(program, name), sizeType.get(1), buffer);

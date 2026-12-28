@@ -87,18 +87,31 @@ class GlslVulkanPreprocessUniformDefaultTest {
         "uniform float u[2] = { 1.0, 2.0 };",
         "uniform int u = 1.5;",
         "uniform vec3 u = vec3(1.0, 2.0);",
+        "uniform vec3 u = vec3(1.0, 2.0, 3.0, 4.0);",
+        "uniform mat3 u = mat3(mat2(1.0, 2.0, 3.0, 4.0), 1.0);",
         "uniform float u[3] = float[](1.0, 2.0);",
         "uniform float u[-1] = float[](1.0);",
         "uniform float u = float();",
         "const int N = N; uniform float u[N] = float[](1.0);",
-        "uniform mat3 u = mat3(mat2(1.0, 2.0, 3.0, 4.0));",
-        "uniform mat2 u = mat2(mat3(1.0));",
         "struct S { float a; }; uniform S u = S(1.0);"
     })
     void otherInitializersAreOnlyRemoved(String declarations) {
         final Collected collected = collect(declarations);
         assertArrayEquals(new int[0], collected.defaults.get("u"));
         assertEquals("#version 430 core\n" + declarations.substring(0, declarations.lastIndexOf(" = ")) + " ;\nvoid main() {}\n", collected.source);
+    }
+
+    @Test
+    void matrixFromMatrixConstructorsAreEvaluated() {
+        assertArrayEquals(floats(1f, 2f, 0f, 3f, 4f, 0f, 0f, 0f, 1f),
+            collect("uniform mat3 u = mat3(mat2(1.0, 2.0, 3.0, 4.0));").defaults.get("u"),
+            "the overlapping 2x2 block is copied and the remaining diagonal is the identity");
+        assertArrayEquals(floats(1f, 0f, 0f, 1f),
+            collect("uniform mat2 u = mat2(mat3(1.0));").defaults.get("u"),
+            "a larger source matrix is truncated to the destination");
+        assertArrayEquals(floats(1f, 2f, 3f, 4f, 0f, 0f),
+            collect("uniform mat3x2 u = mat3x2(mat2(1.0, 2.0, 3.0, 4.0));").defaults.get("u"),
+            "non-square destinations retain column-major layout and zero-padded columns");
     }
 
     @Test

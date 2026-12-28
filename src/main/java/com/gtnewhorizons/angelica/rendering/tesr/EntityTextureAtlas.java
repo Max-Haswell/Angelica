@@ -146,8 +146,9 @@ public final class EntityTextureAtlas {
     private EntityTextureAtlas() {}
 
     Slot slotFor(int texture, boolean pbrPipeline) {
-        if (texture == lastTexture && pbrPipeline == lastPbrPipeline && lastInfo.getChangeStamp() == lastChangeStamp
-            && TextureInfoCache.INSTANCE.deleteCount() == lastDeleteCount && PBRTextureManager.INSTANCE.holderChanges() == lastPbrHolderChanges) {
+        if (lastSlot != null && lastInfo != null && texture == lastTexture && pbrPipeline == lastPbrPipeline
+            && lastInfo.getChangeStamp() == lastChangeStamp && TextureInfoCache.INSTANCE.deleteCount() == lastDeleteCount
+            && PBRTextureManager.INSTANCE.holderChanges() == lastPbrHolderChanges) {
             return lastSlot;
         }
         final TextureInfo info = TextureInfoCache.INSTANCE.getInfo(texture);
