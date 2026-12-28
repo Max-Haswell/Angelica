@@ -392,6 +392,7 @@ public final class GLSMPrograms {
     public static void glDeleteShader(int shader) {
         rejectExitCapture();
         RENDER_BACKEND.deleteShader(shader);
+        GlesUniformDefaults.forgetDeletedShaders();
     }
 
     public static void glBindAttribLocation(int program, int index, CharSequence name) {
