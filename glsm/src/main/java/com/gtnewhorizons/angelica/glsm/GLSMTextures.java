@@ -526,6 +526,7 @@ public final class GLSMTextures {
     }
 
     private static void deleteTexture(int id) {
+        if (id == 0) return;
         if (Tracy.ENABLED) Tracy.beginZone(Z_TEX_DELETE);
         try {
             GLSMTextureLifetime.deferDeleteTexture(id);

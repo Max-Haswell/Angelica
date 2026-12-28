@@ -154,4 +154,18 @@ public class GLSM_TextureInfoCache_UnitTest {
             GL11.glBindTexture(GL11.GL_TEXTURE_2D, 0);
         }
     }
+
+    @Test
+    void deletingZeroTextureIsIgnored() {
+        final int before = TextureInfoCache.INSTANCE.deleteCount();
+        final int[] zeroDeletes = {0};
+        TextureInfoCache.INSTANCE.addDeleteListener(id -> {
+            if (id == 0) zeroDeletes[0]++;
+        });
+
+        GLSMTextures.glDeleteTextures(0);
+
+        assertEquals(before, TextureInfoCache.INSTANCE.deleteCount(), "deleting texture zero must not invalidate the cache");
+        assertEquals(0, zeroDeletes[0], "deleting texture zero must not notify listeners");
+    }
 }

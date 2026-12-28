@@ -161,7 +161,7 @@ public class TextureInfoCache {
     }
 
     public void onDeleteTexture(int id) {
-        if (id < 0) return;
+        if (id <= 0) return;
         deleteCount++;
 
         if (GLStateManager.isSplashComplete()) {
