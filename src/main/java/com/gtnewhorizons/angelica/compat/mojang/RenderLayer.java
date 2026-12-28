@@ -10,6 +10,7 @@ import com.gtnewhorizons.angelica.rendering.tesr.DrawState;
 import com.gtnewhorizons.angelica.rendering.tesr.TesrShaderPrograms;
 import com.gtnewhorizons.angelica.shadercompat.ShaderGlint;
 import it.unimi.dsi.fastutil.Hash;
+import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ObjectOpenCustomHashSet;
 import it.unimi.dsi.fastutil.objects.Reference2ObjectOpenHashMap;
 import lombok.Getter;
@@ -43,7 +44,7 @@ public final class RenderLayer implements BlendingStateHolder {
         }
     }
 
-    private static final Hook[] GLINT_HOOKS = new Hook[ShaderGlint.TINT_SLOTS + 1];
+    private static final Int2ObjectOpenHashMap<Hook> GLINT_HOOKS = new Int2ObjectOpenHashMap<>();
     private static final Hook BEACON_BEAM_HOOK = new Hook(
         () -> GbufferPrograms.setupSpecialRenderCondition(SpecialCondition.BEACON_BEAM),
         GbufferPrograms::teardownSpecialRenderCondition);
@@ -125,9 +126,7 @@ public final class RenderLayer implements BlendingStateHolder {
         CACHE.clear();
         SHADER_HOOKS.clear();
         PASS_HOOKS.clear();
-        for (int i = 0; i < GLINT_HOOKS.length; i++) {
-            GLINT_HOOKS[i] = null;
-        }
+        GLINT_HOOKS.clear();
     }
 
     private static TransparencyType transparencyFor(int blend) {
@@ -156,14 +155,14 @@ public final class RenderLayer implements BlendingStateHolder {
         return pass == PassOverride.NONE ? null : passHook(pass);
     }
 
-    private static Hook glintHook(int slot) {
-        Hook hook = GLINT_HOOKS[slot + 1];
+    private static Hook glintHook(int tint) {
+        Hook hook = GLINT_HOOKS.get(tint);
         if (hook == null) {
             hook = new Hook(() -> {
                 GbufferPrograms.setupSpecialRenderCondition(SpecialCondition.GLINT);
-                ShaderGlint.bindTintedGlint(slot);
+                ShaderGlint.bindTintedGlint(tint);
             }, GbufferPrograms::teardownSpecialRenderCondition);
-            GLINT_HOOKS[slot + 1] = hook;
+            GLINT_HOOKS.put(tint, hook);
         }
         return hook;
     }

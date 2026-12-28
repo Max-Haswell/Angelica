@@ -32,6 +32,7 @@ import static org.joml.Math.clamp;
 public final class ShaderGlint {
 
     private static final ResourceLocation GLINT_MASK = new ResourceLocation("textures/misc/enchanted_item_glint.png");
+    /** Maximum number of tint textures retained by the LRU cache. */
     public static final int TINT_SLOTS = 64;
     public static final int NO_TINT = -1;
 
@@ -41,11 +42,13 @@ public final class ShaderGlint {
     private static int maskH;
     private static int[] maskLum;
 
-    private static final Int2IntLinkedOpenHashMap colorToSlot = new Int2IntLinkedOpenHashMap();
+    // The key is the packed RGB color, not a reusable array index. Draw commands and
+    // retained render layers keep this key, so evicting a texture cannot change the
+    // meaning of an existing command.
+    private static final Int2IntLinkedOpenHashMap colorToTexture = new Int2IntLinkedOpenHashMap();
     static {
-        colorToSlot.defaultReturnValue(NO_TINT);
+        colorToTexture.defaultReturnValue(0);
     }
-    private static final int[] slotTextures = new int[TINT_SLOTS];
 
     private static final GlintColorHandler COLOR_HANDLER = ShaderGlint::onColorChanged;
 
@@ -96,34 +99,34 @@ public final class ShaderGlint {
     private static void onColorChanged(float red, float green, float blue, float alpha) {
         if (injecting) return;
 
-        final int slot = tintSlot(red, green, blue);
-        if (slot < 0) return;
+        final int tint = tintSlot(red, green, blue);
+        if (tint < 0) return;
 
-        final int texture = slotTextures[slot];
+        final int texture = textureForTint(tint);
+        if (texture == 0) return;
         injecting = true;
         GLSMTextures.glBindTexture(GL11.GL_TEXTURE_2D, texture);
         GLSMCurrentAttribs.glColor4f(1.0F, 1.0F, 1.0F, alpha);
         injecting = false;
         swapped = true;
-        ModelPartBatcher.onTextureSwap(texture, slot);
+        ModelPartBatcher.onTextureSwap(texture, tint);
     }
 
     public static void invalidate() {
-        for (int i = 0; i < slotTextures.length; i++) {
-            if (slotTextures[i] != 0) {
-                GLSMTextures.glDeleteTextures(slotTextures[i]);
-                slotTextures[i] = 0;
+        for (int texture : colorToTexture.values()) {
+            if (texture != 0) {
+                GLSMTextures.glDeleteTextures(texture);
             }
         }
-        colorToSlot.clear();
+        colorToTexture.clear();
         maskLum = null;
         tintBuffer = null;
         maskLoaded = false;
         maskFailed = false;
     }
 
-    public static void bindTintedGlint(int slot) {
-        if (slot < 0) return;
+    public static void bindTintedGlint(int tint) {
+        if (tint < 0) return;
         if (ShadowRenderer.ACTIVE) {
             EntityShadowReplay.rejectShadowOnly();
             return;
@@ -131,31 +134,42 @@ public final class ShaderGlint {
         if (!IrisApi.getInstance().isShaderPackInUse()) return;
         final ITextureObject mask = Minecraft.getMinecraft().getTextureManager().getTexture(GLINT_MASK);
         if (mask == null || GLSMTextures.getBoundTextureForServerState() != mask.getGlTextureId()) return;
-        GLSMTextures.glBindTexture(GL11.GL_TEXTURE_2D, slotTextures[slot]);
+        final int texture = textureForTint(tint);
+        if (texture != 0) {
+            GLSMTextures.glBindTexture(GL11.GL_TEXTURE_2D, texture);
+        }
     }
 
+    /**
+     * Returns a stable logical tint key. The key remains valid after the texture is
+     * evicted and can be used again by {@link #bindTintedGlint(int)}.
+     */
     private static int tintSlot(float r, float g, float b) {
         ensureMaskLoaded();
         if (!maskLoaded) return NO_TINT;
+        final int key = (clamp8(r) << 16) | (clamp8(g) << 8) | clamp8(b);
+        return textureForTint(key) != 0 ? key : NO_TINT;
+    }
 
-        final int ri = clamp8(r);
-        final int gi = clamp8(g);
-        final int bi = clamp8(b);
-        final int key = (ri << 16) | (gi << 8) | bi;
+    private static int textureForTint(int tint) {
+        ensureMaskLoaded();
+        if (!maskLoaded) return 0;
 
-        final int cached = colorToSlot.getAndMoveToLast(key);
-        if (cached != NO_TINT) return cached;
+        final int cached = colorToTexture.getAndMoveToLast(tint);
+        if (cached != 0) return cached;
 
-        final int slot;
-        if (colorToSlot.size() >= TINT_SLOTS) {
-            slot = colorToSlot.remove(colorToSlot.firstIntKey());
-            GLSMTextures.glDeleteTextures(slotTextures[slot]);
-        } else {
-            slot = colorToSlot.size();
+        if (colorToTexture.size() >= TINT_SLOTS) {
+            final int oldTexture = colorToTexture.remove(colorToTexture.firstIntKey());
+            GLSMTextures.glDeleteTextures(oldTexture);
         }
-        slotTextures[slot] = uploadTinted(ri / 255.0F, gi / 255.0F, bi / 255.0F);
-        colorToSlot.putAndMoveToLast(key, slot);
-        return slot;
+        final int texture = uploadTinted(
+            ((tint >>> 16) & 0xFF) / 255.0F,
+            ((tint >>> 8) & 0xFF) / 255.0F,
+            (tint & 0xFF) / 255.0F);
+        if (texture != 0) {
+            colorToTexture.putAndMoveToLast(tint, texture);
+        }
+        return texture;
     }
 
     private static int uploadTinted(float r, float g, float b) {

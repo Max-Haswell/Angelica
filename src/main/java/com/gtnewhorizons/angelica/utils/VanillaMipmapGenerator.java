@@ -27,7 +27,7 @@ final class VanillaMipmapGenerator {
         }
 
         boolean hasTransparentPixel = false;
-        for (int i = 0; i < Math.min(currentMips.length, result[0].length); i++) {
+        for (int i = 0; i < result[0].length; i++) {
             if (ColorARGB.unpackAlpha(result[0][i]) == 0) {
                 hasTransparentPixel = true;
                 break;
