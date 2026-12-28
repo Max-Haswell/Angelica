@@ -17,10 +17,10 @@ public class GlslCollectingListener extends DefaultPreprocessorListener {
 	@Override
 	public void handleWarning(Source source, int line, int column, String msg) throws LexerException {
 		if (msg.startsWith(VERSION_MARKER)) {
-			builder.append(msg.replace(VERSION_MARKER, "#version "));
+			builder.append(msg.replace(VERSION_MARKER, "#version"));
 			builder.append('\n');
 		} else if (msg.startsWith(EXTENSION_MARKER)) {
-			builder.append(msg.replace(EXTENSION_MARKER, "#extension "));
+			builder.append(msg.replace(EXTENSION_MARKER, "#extension"));
 			builder.append('\n');
 		} else {
 			super.handleWarning(source, line, column, msg);

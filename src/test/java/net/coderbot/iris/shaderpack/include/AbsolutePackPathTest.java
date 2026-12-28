@@ -12,15 +12,16 @@ class AbsolutePackPathTest {
         final AbsolutePackPath file = AbsolutePackPath.fromAbsolutePath("/final.fsh");
 
         assertEquals("/", file.parent().orElseThrow().getPathString());
-        assertEquals("/included.fsh", file.resolve("included.fsh").getPathString());
+        assertEquals("/included.fsh", file.parent().orElseThrow().resolve("included.fsh").getPathString());
     }
 
     @Test
     void parentAndResolveUseNormalizedAbsolutePaths() {
         final AbsolutePackPath file = AbsolutePackPath.fromAbsolutePath("/shaders/world/final.fsh");
 
-        assertEquals("/shaders/world", file.parent().orElseThrow().getPathString());
-        assertEquals("/shaders/common.fsh", file.resolve("../common.fsh").getPathString());
+        final AbsolutePackPath directory = file.parent().orElseThrow();
+        assertEquals("/shaders/world", directory.getPathString());
+        assertEquals("/shaders/common.fsh", directory.resolve("../common.fsh").getPathString());
         assertTrue(AbsolutePackPath.fromAbsolutePath("/").parent().isEmpty());
     }
 }
