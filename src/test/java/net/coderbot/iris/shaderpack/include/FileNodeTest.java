@@ -18,6 +18,25 @@ class FileNodeTest {
     }
 
     @Test
+    void includesInsideBlockCommentsAreIgnored() {
+        final FileNode node = new FileNode(
+            AbsolutePackPath.fromAbsolutePath("/final.fsh"),
+            ImmutableList.of("/*", "#include \"missing.fsh\"", "*/", "#include \"real.fsh\""));
+
+        assertEquals(1, node.getIncludes().size());
+        assertEquals("/real.fsh", node.getIncludes().get(3).getPathString());
+    }
+
+    @Test
+    void commentMarkersInsideQuotedIncludePathsArePreserved() {
+        final FileNode node = new FileNode(
+            AbsolutePackPath.fromAbsolutePath("/final.fsh"),
+            ImmutableList.of("#include \"folder//file.fsh\""));
+
+        assertEquals("/folder/file.fsh", node.getIncludes().get(0).getPathString());
+    }
+
+    @Test
     void malformedIncludeLinesAreNotParsedAsPaths() {
         final FileNode node = new FileNode(
             AbsolutePackPath.fromAbsolutePath("/final.fsh"),

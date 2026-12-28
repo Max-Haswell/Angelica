@@ -1,6 +1,10 @@
 package net.coderbot.iris.shaderpack.transform;
 
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
 public class StringTransformations implements Transformations {
+    private static final Pattern LINE_BREAK = Pattern.compile("\\R");
     private String prefix;
     private String extensions;
     private StringBuilder injections;
@@ -17,13 +21,19 @@ public class StringTransformations implements Transformations {
         String prefix = base.substring(0, versionStringStart);
         base = base.substring(versionStringStart);
 
-        int splitPoint = base.indexOf("\n") + 1;
+        Matcher lineBreak = LINE_BREAK.matcher(base);
+        boolean hasLineBreak = lineBreak.find();
+        int splitPoint = hasLineBreak ? lineBreak.end() : base.length();
 
         this.prefix = prefix + base.substring(0, splitPoint);
+        if (!hasLineBreak) {
+            // Keep #version on its own line when the source has no trailing newline.
+            this.prefix += "\n";
+        }
         this.extensions = "";
         this.injections = new StringBuilder();
         this.body = base.substring(splitPoint);
-        this.suffix = new StringBuilder("\n");
+        this.suffix = new StringBuilder(hasLineBreak ? "\n" : "");
 
         if (!body.contains("#extension")) {
             // Don't try to hoist #extension lines if there are none.

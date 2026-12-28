@@ -2,6 +2,7 @@ package net.coderbot.iris.shaderpack.include;
 
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableMap;
+import net.coderbot.iris.shaderpack.ShaderSourceUtils;
 import net.coderbot.iris.shaderpack.transform.line.LineTransform;
 
 import java.util.Objects;
@@ -66,9 +67,10 @@ public class FileNode {
 																		ImmutableList<String> lines) {
 		ImmutableMap.Builder<Integer, AbsolutePackPath> foundIncludes = ImmutableMap.builder();
 		final String directive = "#include";
+		ShaderSourceUtils.CommentState comments = new ShaderSourceUtils.CommentState();
 
 		for (int i = 0; i < lines.size(); i++) {
-			String line = lines.get(i).trim();
+			String line = ShaderSourceUtils.maskComments(lines.get(i), comments).trim();
 
 			if (!line.startsWith(directive)
 					|| line.length() == directive.length()

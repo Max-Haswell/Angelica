@@ -1,6 +1,7 @@
 package net.coderbot.iris.shaderpack.preprocessor;
 
 import com.gtnewhorizons.angelica.glsm.shader.ShaderDiskCache;
+import net.coderbot.iris.shaderpack.ShaderSourceUtils;
 import net.coderbot.iris.shaderpack.StringPair;
 import net.coderbot.iris.shaderpack.option.RealtimeSettings;
 import org.anarres.cpp.Feature;
@@ -44,8 +45,8 @@ public class JcppProcessor {
 		//
 		// TODO: This allows #version to not appear as the first non-comment non-whitespace thing in the file.
 		//       That's not the behavior we want. If you're reading this, don't rely on this behavior.
-		source = source.replace("#version", GlslCollectingListener.VERSION_MARKER);
-		source = source.replace("#extension", GlslCollectingListener.EXTENSION_MARKER);
+		source = ShaderSourceUtils.replaceDirective(source, "#version", GlslCollectingListener.VERSION_MARKER);
+		source = ShaderSourceUtils.replaceDirective(source, "#extension", GlslCollectingListener.EXTENSION_MARKER);
 
 		GlslCollectingListener listener = new GlslCollectingListener();
 
