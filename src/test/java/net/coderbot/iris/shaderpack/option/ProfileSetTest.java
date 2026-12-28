@@ -35,8 +35,9 @@ class ProfileSetTest {
 	}
 
 	private static OptionSet options() {
-		return OptionSet.builder()
-			.addBooleanOption(new OptionLocation(AbsolutePackPath.fromAbsolutePath("/final.fsh"), 0), new BooleanOption(OptionType.GENERAL, "program.enabled", null, true))
-			.build();
+		OptionSet.Builder builder = OptionSet.builder();
+		builder.addBooleanOption(new OptionLocation(AbsolutePackPath.fromAbsolutePath("/final.fsh"), 0),
+			new BooleanOption(OptionType.DEFINE, "program.enabled", null, true));
+		return builder.build();
 	}
 }
