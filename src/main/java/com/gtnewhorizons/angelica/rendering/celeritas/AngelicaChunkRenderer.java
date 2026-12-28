@@ -143,6 +143,12 @@ class AngelicaChunkRenderer extends DefaultChunkRenderer {
     }
 
     private static GpuTerrainCuller createCuller() {
+        // CPU_ONLY explicitly selects the CPU pipeline. Do not probe or warn about
+        // GPU culling unless the user asked for compute culling.
+        if (!GpuCulling.mode().computeEnabled()) {
+            return null;
+        }
+
         final GpuCulling.Availability availability = GpuCulling.availability();
         if (availability == GpuCulling.Availability.AVAILABLE) {
             AngelicaMod.LOGGER.info("Compute-driven chunk culling available, mode={}", GpuCulling.mode());
