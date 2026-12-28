@@ -65,29 +65,35 @@ public class FileNode {
 	private static ImmutableMap<Integer, AbsolutePackPath> findIncludes(AbsolutePackPath currentDirectory,
 																		ImmutableList<String> lines) {
 		ImmutableMap.Builder<Integer, AbsolutePackPath> foundIncludes = ImmutableMap.builder();
+		final String directive = "#include";
 
 		for (int i = 0; i < lines.size(); i++) {
 			String line = lines.get(i).trim();
 
-			if (!line.startsWith("#include")) {
+			if (!line.startsWith(directive)
+					|| line.length() == directive.length()
+					|| !Character.isWhitespace(line.charAt(directive.length()))) {
+				// Leave malformed directives for the shader compiler instead of
+				// failing here with a substring or path exception.
 				continue;
 			}
 
-			// Remove the "#include " part so that we just have the file path
-			String target = line.substring("#include ".length()).trim();
-
-			// Remove quotes if they're present
-			// All include directives should have quotes, but I'm not sure whether they're required to.
-			// TODO: Check if quotes are required, and don't permit mismatched quotes
-			// TODO: This shouldn't be accepted:
-			//       #include "test.glsl
-			//       #include test.glsl"
-			if (target.startsWith("\"")) {
-				target = target.substring(1);
+			String target = line.substring(directive.length()).trim();
+			if (target.isEmpty()) {
+				continue;
 			}
 
-			if (target.endsWith("\"")) {
-				target = target.substring(0, target.length() - 1);
+			final boolean openingQuote = target.startsWith("\"");
+			final boolean closingQuote = target.endsWith("\"");
+			if (openingQuote != closingQuote || (openingQuote && target.length() == 1)) {
+				// Do not silently turn a mismatched quoted path into a different file.
+				continue;
+			}
+			if (openingQuote) {
+				target = target.substring(1, target.length() - 1);
+				if (target.isEmpty()) {
+					continue;
+				}
 			}
 
 			foundIncludes.put(i, currentDirectory.resolve(target));

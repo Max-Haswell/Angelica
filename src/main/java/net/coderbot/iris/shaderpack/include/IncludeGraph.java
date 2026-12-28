@@ -171,9 +171,13 @@ public class IncludeGraph {
 					int lineNumber = -1;
 
 					for (Map.Entry<Integer, AbsolutePackPath> include : lastFile.getIncludes().entrySet()) {
-						if (include.getValue() == node) {
+						if (include.getValue().equals(node)) {
 							lineNumber = include.getKey() + 1;
+							break;
 						}
+					}
+					if (lineNumber < 0) {
+						throw new IllegalStateException("Could not locate the #include edge in a detected cycle");
 					}
 
 					String badLine = lastFile.getLines().get(lineNumber - 1);
