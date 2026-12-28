@@ -16,6 +16,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -77,11 +78,12 @@ public class IncludeGraph {
 		Map<AbsolutePackPath, FileNode> loadedNodes = new HashMap<>();
 		Map<AbsolutePackPath, RusticError> failures = new HashMap<>();
 
-		List<AbsolutePackPath> queue = new ArrayList<>(startingPaths);
-		Set<AbsolutePackPath> seen = new HashSet<>(startingPaths);
+		Set<AbsolutePackPath> uniqueStarts = new LinkedHashSet<>(startingPaths);
+		List<AbsolutePackPath> queue = new ArrayList<>(uniqueStarts);
+		Set<AbsolutePackPath> seen = new HashSet<>(uniqueStarts);
 
 		Map<AbsolutePackPath, CompletableFuture<ReadResult>> reads = new HashMap<>();
-		for (AbsolutePackPath start : startingPaths) {
+		for (AbsolutePackPath start : uniqueStarts) {
 			reads.put(start, readLater(root, start));
 		}
 

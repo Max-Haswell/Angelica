@@ -8,6 +8,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -15,6 +16,16 @@ class IncludeGraphTest {
 
     @TempDir
     Path root;
+
+    @Test
+    void duplicateStartingPathsAreProcessedOnce() throws IOException {
+        final AbsolutePackPath source = AbsolutePackPath.fromAbsolutePath("/final.fsh");
+        Files.writeString(root.resolve("final.fsh"), "void main() {}\n");
+
+        final IncludeGraph graph = new IncludeGraph(root, ImmutableList.of(source, source));
+
+        assertEquals(1, graph.getNodes().size());
+    }
 
     @Test
     void missingIncludeFromSelfIncludingFileIsReported() throws IOException {
