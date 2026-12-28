@@ -40,8 +40,9 @@ public final class TextureUnitBooleanStateStack extends BooleanStateStack {
 
     private void setEnabledWithUnitSwitch(boolean enabled) {
         final boolean bypass = !GLStateManager.isCachingEnabled();
-        if (bypass || enabled != this.enabled) {
-            if (!bypass) this.enabled = enabled;
+        if (bypass || stateUnknown || enabled != this.enabled) {
+            // Keep the cached state in sync even while real-GL caching is bypassed (for example during splash).
+            storeEnabled(enabled);
 
             if (GLSMHooks.TEXTURE_UNIT_STATE.hasListeners()) {
                 GLSMHooks.textureUnitStateEvent.unit = unitIndex;

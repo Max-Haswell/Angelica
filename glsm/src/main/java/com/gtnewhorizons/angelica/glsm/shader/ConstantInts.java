@@ -36,10 +36,21 @@ public final class ConstantInts {
 
     private @Nullable Integer binary(GLSLParser.Binary_expressionContext b) {
         if (b.unary_expression() != null) return unary(b.unary_expression());
+        final String operator = b.getChild(1).getText();
+        if ("&&".equals(operator) || "||".equals(operator)) {
+            final Integer left = value(b.binary_expression(0));
+            if (left == null) return null;
+            final boolean leftValue = left != 0;
+            // GLSL short-circuits these operators; do not evaluate an invalid right operand.
+            if ("&&".equals(operator) && !leftValue) return 0;
+            if ("||".equals(operator) && leftValue) return 1;
+            final Integer right = value(b.binary_expression(1));
+            return right == null ? null : right != 0 ? 1 : 0;
+        }
         final Integer left = value(b.binary_expression(0));
         final Integer right = value(b.binary_expression(1));
         if (left == null || right == null) return null;
-        return switch (b.getChild(1).getText()) {
+        return switch (operator) {
             case "+" -> left + right;
             case "-" -> left - right;
             case "*" -> left * right;
@@ -56,9 +67,7 @@ public final class ConstantInts {
             case ">=" -> left >= right ? 1 : 0;
             case "==" -> left.equals(right) ? 1 : 0;
             case "!=" -> left.equals(right) ? 0 : 1;
-            case "&&" -> left & right;
-            case "||" -> left | right;
-            case "^^" -> left ^ right;
+            case "^^" -> (left != 0) != (right != 0) ? 1 : 0;
             default -> null;
         };
     }
@@ -71,7 +80,7 @@ public final class ConstantInts {
             case "+" -> operand;
             case "-" -> -operand;
             case "~" -> ~operand;
-            case "!" -> operand ^ 1;
+            case "!" -> operand == 0 ? 1 : 0;
             default -> null;
         };
     }

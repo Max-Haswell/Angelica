@@ -1218,9 +1218,9 @@ public final class Lwjgl3GLRenderBackend extends RenderBackend {
             case GL20C.GL_FLOAT_VEC3 -> GL20C.glUniform3fv(location, floats);
             case GL20C.GL_FLOAT_VEC4 -> GL20C.glUniform4fv(location, floats);
             case GL11C.GL_INT, GL20C.GL_BOOL -> GL20C.glUniform1iv(location, words);
-            case GL20C.GL_INT_VEC2 -> GL20C.glUniform2iv(location, words);
-            case GL20C.GL_INT_VEC3 -> GL20C.glUniform3iv(location, words);
-            case GL20C.GL_INT_VEC4 -> GL20C.glUniform4iv(location, words);
+            case GL20C.GL_INT_VEC2, GL20C.GL_BOOL_VEC2 -> GL20C.glUniform2iv(location, words);
+            case GL20C.GL_INT_VEC3, GL20C.GL_BOOL_VEC3 -> GL20C.glUniform3iv(location, words);
+            case GL20C.GL_INT_VEC4, GL20C.GL_BOOL_VEC4 -> GL20C.glUniform4iv(location, words);
             case GL11C.GL_UNSIGNED_INT -> GL30C.glUniform1uiv(location, words);
             case GL30C.GL_UNSIGNED_INT_VEC2 -> GL30C.glUniform2uiv(location, words);
             case GL30C.GL_UNSIGNED_INT_VEC3 -> GL30C.glUniform3uiv(location, words);

@@ -237,6 +237,43 @@ class GlesSmokeTest {
     }
 
     @Test
+    void boolVectorUniformWordsUseIntegerUniformUploads() {
+        final int previous = GL20C.glGetInteger(GL20C.GL_CURRENT_PROGRAM);
+        final int vertex = rawShader(GL20C.GL_VERTEX_SHADER,
+            "#version 300 es\nvoid main() { gl_Position = vec4(0.0); }\n");
+        final int fragment = rawShader(GL20C.GL_FRAGMENT_SHADER, """
+            #version 300 es
+            precision highp float;
+            uniform bvec2 sides;
+            uniform bvec3 flags;
+            uniform bvec4 mask;
+            out vec4 color;
+            void main() {
+                color = vec4(all(sides) ? 1.0 : 0.0, all(flags) ? 1.0 : 0.0, all(mask) ? 1.0 : 0.0, 1.0);
+            }
+            """);
+        final int program = GL20C.glCreateProgram();
+        try {
+            GL20C.glAttachShader(program, vertex);
+            GL20C.glAttachShader(program, fragment);
+            GL20C.glLinkProgram(program);
+            assertEquals(1, GL20C.glGetProgrami(program, GL20C.GL_LINK_STATUS),
+                () -> GL20C.glGetProgramInfoLog(program, 4096));
+
+            GLSMPrograms.glUseProgram(program);
+            assertBoolVector(program, "sides", GL20C.GL_BOOL_VEC2, new int[] {0, 1});
+            assertBoolVector(program, "flags", GL20C.GL_BOOL_VEC3, new int[] {1, 0, 1});
+            assertBoolVector(program, "mask", GL20C.GL_BOOL_VEC4, new int[] {1, 1, 1, 1});
+            assertEquals(GL11C.GL_NO_ERROR, GL11C.glGetError());
+        } finally {
+            GLSMPrograms.glUseProgram(previous);
+            GL20C.glDeleteProgram(program);
+            GL20C.glDeleteShader(vertex);
+            GL20C.glDeleteShader(fragment);
+        }
+    }
+
+    @Test
     void relinkRestoresTheDefaults() {
         final int program = GlTestSupport.linkKeeping(GlTestSupport.compile(GL20C.GL_VERTEX_SHADER, GlTestSupport.TRIVIAL_VS), GlTestSupport.compile(GL20C.GL_FRAGMENT_SHADER, scaledFragment("0.5")));
         GLSMPrograms.glUseProgram(program);
@@ -267,6 +304,33 @@ class GlesSmokeTest {
         assertEquals(1, GLSMPrograms.glGetProgrami(program, GL20C.GL_LINK_STATUS), () -> GLSMPrograms.glGetProgramInfoLog(program, 4096));
         assertArrayEquals(new float[] {1.0f}, readFloats(program, "scale", 1));
         assertEquals(GL11C.GL_NO_ERROR, GL11C.glGetError());
+    }
+
+    private static int rawShader(int type, String source) {
+        final int shader = GL20C.glCreateShader(type);
+        GL20C.glShaderSource(shader, source);
+        GL20C.glCompileShader(shader);
+        assertEquals(1, GL20C.glGetShaderi(shader, GL20C.GL_COMPILE_STATUS),
+            () -> GL20C.glGetShaderInfoLog(shader, 4096) + "\n" + source);
+        return shader;
+    }
+
+    private static void assertBoolVector(int program, String name, int type, int[] expected) {
+        final int location = GL20C.glGetUniformLocation(program, name);
+        assertNotEquals(-1, location, name);
+        final IntBuffer input = MemoryUtil.memCallocInt(expected.length);
+        final IntBuffer output = MemoryUtil.memCallocInt(expected.length);
+        try {
+            input.put(expected).flip();
+            BackendManager.RENDER_BACKEND.uniformWords(location, type, input);
+            GL20C.glGetUniformiv(program, location, output);
+            final int[] actual = new int[expected.length];
+            output.get(0, actual);
+            assertArrayEquals(expected, actual, name);
+        } finally {
+            MemoryUtil.memFree(input);
+            MemoryUtil.memFree(output);
+        }
     }
 
     private static String scaledFragment(String scale) {

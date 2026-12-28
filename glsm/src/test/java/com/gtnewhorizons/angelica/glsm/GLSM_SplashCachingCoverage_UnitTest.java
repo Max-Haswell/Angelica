@@ -76,6 +76,22 @@ public class GLSM_SplashCachingCoverage_UnitTest {
     }
 
     @Test
+    void textureUnitStateKeepsCacheWritesDuringSplash() {
+        final var state = GLSMTextures.getTextures().getTextureUnitStates(2);
+        final boolean previous = state.isEnabled();
+        try {
+            state.setEnabled(!previous);
+            assertEquals(!previous, state.isEnabled(), "texture-unit cache write was dropped while caching=false");
+
+            SplashWindow.setSplashComplete(true);
+            GLStateManager.setDrawableGLHolder(Thread.currentThread());
+            assertEquals(!previous, state.isEnabled(), "texture-unit state diverged when caching resumed");
+        } finally {
+            state.setEnabled(previous);
+        }
+    }
+
+    @Test
     void replayPushesCachedStateWithoutDisturbingIt() {
         GLSMDepthStencilAlpha.glDepthFunc(GL11.GL_LEQUAL);
         GLSMRasterizer.glCullFace(GL11.GL_FRONT);
