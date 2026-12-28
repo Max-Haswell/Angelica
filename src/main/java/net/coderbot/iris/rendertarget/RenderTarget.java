@@ -57,8 +57,17 @@ public class RenderTarget {
         }
 
 		boolean isPixelFormatInteger = builder.internalFormat.getPixelFormat().isInteger();
-		setupTexture(mainTexture, builder.width, builder.height, !isPixelFormatInteger);
-		setupTexture(altTexture, builder.width, builder.height, !isPixelFormatInteger);
+		try {
+			setupTexture(mainTexture, builder.width, builder.height, !isPixelFormatInteger);
+			setupTexture(altTexture, builder.width, builder.height, !isPixelFormatInteger);
+		} catch (RuntimeException | Error failure) {
+			try {
+				GLSMTextures.glDeleteTextures(new int[] {mainTexture, altTexture});
+			} catch (RuntimeException | Error cleanupFailure) {
+				if (cleanupFailure != failure) failure.addSuppressed(cleanupFailure);
+			}
+			throw failure;
+		}
 
 		// Clean up after ourselves
 		// This is strictly defensive to ensure that other buggy code doesn't tamper with our textures
@@ -145,11 +154,11 @@ public class RenderTarget {
 
     private final IntBuffer deleteBuffer = BufferUtils.createIntBuffer(2);
     public void destroy() {
-		requireValid();
-		isValid = false;
+        if (!isValid) return;
         deleteBuffer.put(0, mainTexture);
         deleteBuffer.put(1, altTexture);
         GLSMTextures.glDeleteTextures(deleteBuffer);
+		isValid = false;
 	}
 
 	private void requireValid() {

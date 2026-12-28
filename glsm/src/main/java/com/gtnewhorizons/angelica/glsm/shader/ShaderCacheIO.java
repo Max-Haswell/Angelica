@@ -56,6 +56,7 @@ public final class ShaderCacheIO {
     public static String readStr(ByteBuffer in) {
         final int n = in.getInt();
         if (n == -1) return null;
+        if (n < 0 || n > in.remaining()) throw new BufferUnderflowException();
         final int pos = in.position();
         in.position(pos + n);
         return new String(in.array(), in.arrayOffset() + pos, n, StandardCharsets.UTF_8);
@@ -64,6 +65,15 @@ public final class ShaderCacheIO {
     public static int readCount(ByteBuffer in) {
         final int n = in.getInt();
         if (n < 0 || n > in.remaining()) throw new BufferUnderflowException();
+        return n;
+    }
+
+    static int readCount(ByteBuffer in, int elementSize) {
+        final int n = readCount(in);
+        // Every element has a fixed minimum size. Check this before allocating
+        // an array or growing a map so a damaged cache cannot amplify a small
+        // payload into a very large allocation.
+        if (n > in.remaining() / elementSize) throw new BufferUnderflowException();
         return n;
     }
 
@@ -84,7 +94,7 @@ public final class ShaderCacheIO {
     }
 
     public static int[] readInts(ByteBuffer in) {
-        final int n = readCount(in);
+        final int n = readCount(in, Integer.BYTES);
         final int[] out = new int[n];
         for (int i = 0; i < n; i++) out[i] = in.getInt();
         return out;
@@ -97,7 +107,7 @@ public final class ShaderCacheIO {
     }
 
     public static Set<String> readStrSet(ByteBuffer in) {
-        final String[] out = new String[readCount(in)];
+        final String[] out = new String[readCount(in, Integer.BYTES)];
         for (int i = 0; i < out.length; i++) out[i] = readStr(in);
         return Set.copyOf(Arrays.asList(out));
     }
@@ -112,7 +122,7 @@ public final class ShaderCacheIO {
     }
 
     public static Map<String, int[]> readIntsByName(ByteBuffer in) {
-        final int n = readCount(in);
+        final int n = readCount(in, 2 * Integer.BYTES);
         final Map<String, int[]> out = new HashMap<>();
         for (int i = 0; i < n; i++) out.put(readStr(in), readInts(in));
         return out;

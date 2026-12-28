@@ -4,7 +4,8 @@ import java.io.File;
 import java.net.MalformedURLException;
 import java.net.URL;
 import java.security.CodeSource;
-import java.util.Arrays;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 import net.minecraft.block.Block;
 
@@ -23,7 +24,6 @@ import cpw.mods.fml.common.registry.GameRegistry.UniqueIdentifier;
 public final class WorkerWorldAccess {
 
     private static final String REPORT_URL = "https://github.com/GTNewHorizons/angelica/issues";
-    private static final int INITIAL_SLOTS = 64;
 
     private static final Logger LOGGER = LogManager.getLogger("Angelica");
 
@@ -95,26 +95,13 @@ public final class WorkerWorldAccess {
 
     private static final class LoggedRenderTypeErrors {
 
-        private volatile boolean[] logged = new boolean[INITIAL_SLOTS];
+        private final Set<Integer> logged = ConcurrentHashMap.newKeySet();
 
         boolean shouldLog(Block block) {
             final int renderType = block == null ? -1 : block.getRenderType();
-            final int slot = renderType < 0 ? 0 : renderType + 1;
-            final boolean[] current = this.logged;
-            return (slot >= current.length || !current[slot]) && markLogged(slot);
-        }
-
-        private synchronized boolean markLogged(int slot) {
-            boolean[] current = this.logged;
-            if (slot < current.length) {
-                if (current[slot]) return false;
-                current[slot] = true;
-                return true;
-            }
-            current = Arrays.copyOf(current, Math.max(slot + 1, current.length * 2));
-            current[slot] = true;
-            this.logged = current;
-            return true;
+            // A set avoids both the renderType + 1 overflow and attempting to
+            // allocate an array with a mod-provided render type.
+            return logged.add(renderType < 0 ? -1 : renderType);
         }
     }
 }

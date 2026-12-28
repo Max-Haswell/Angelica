@@ -31,7 +31,9 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
 
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.mock;
@@ -92,6 +94,29 @@ class RenderTargetCreationGLTest {
             GLSMTextures.glBindTexture(GL11.GL_TEXTURE_2D, 0);
             GLSMPrograms.glDeleteProgram(program);
             targets.destroy();
+            depth.destroy();
+        }
+    }
+
+    @Test
+    void invalidDrawBuffersDoNotRetainFramebuffers() {
+        final Map<Integer, RenderTargetSettings> settings = new HashMap<>();
+        settings.put(0, new RenderTargetSettings());
+        final PackDirectives packDirectives = mock(PackDirectives.class);
+        when(packDirectives.getTextureScaleOverride(anyInt(), anyInt(), anyInt())).thenAnswer(call -> new Vector2i(call.<Integer>getArgument(1), call.<Integer>getArgument(2)));
+
+        final DepthTexture depth = new DepthTexture(8, 4, DepthBufferFormat.DEPTH24);
+        final RenderTargets targets = new RenderTargets(8, 4, depth.getTextureId(), 0, DepthBufferFormat.DEPTH24, settings, packDirectives);
+        final List<GlFramebuffer> owned = Reflect.get(targets, "ownedFramebuffers");
+        final int initialSize = owned.size();
+        try {
+            assertThrows(IllegalStateException.class, () -> targets.createColorFramebuffer(ImmutableSet.of(), new int[] {0, 1}));
+            assertEquals(initialSize, owned.size());
+            assertThrows(IllegalStateException.class, () -> targets.createColorFramebuffer(ImmutableSet.of(), new int[] {-1}));
+            assertEquals(initialSize, owned.size());
+        } finally {
+            targets.destroy();
+            assertDoesNotThrow(targets::destroy);
             depth.destroy();
         }
     }

@@ -282,17 +282,22 @@ public class ShadowRenderTargets {
 	}
 
 	private GlFramebuffer createEmptyFramebuffer() {
-		GlFramebuffer framebuffer = new GlFramebuffer();
-		ownedFramebuffers.add(framebuffer);
+		final GlFramebuffer framebuffer = new GlFramebuffer();
+		try {
+			ownedFramebuffers.add(framebuffer);
 
-		framebuffer.addDepthAttachment(mainDepth.getTextureId());
+			framebuffer.addDepthAttachment(mainDepth.getTextureId());
 
-		// NB: Before OpenGL 3.0, all framebuffers are required to have a color
-		// attachment no matter what.
-		framebuffer.addColorAttachment(0, getOrCreate(0).getMainTexture());
-		framebuffer.noDrawBuffers();
+			// NB: Before OpenGL 3.0, all framebuffers are required to have a color
+			// attachment no matter what.
+			framebuffer.addColorAttachment(0, getOrCreate(0).getMainTexture());
+			framebuffer.noDrawBuffers();
 
-		return framebuffer;
+			return framebuffer;
+		} catch (RuntimeException | Error failure) {
+			discardFailed(framebuffer, failure);
+			throw failure;
+		}
 	}
 
 	public GlFramebuffer createDHFramebuffer(ImmutableSet<Integer> stageWritesToAlt, int[] drawBuffers) {
@@ -301,12 +306,7 @@ public class ShadowRenderTargets {
 		}
 
 		ImmutableSet<Integer> stageWritesToMain = invert(stageWritesToAlt, drawBuffers);
-
-		GlFramebuffer framebuffer = createColorFramebuffer(stageWritesToMain, drawBuffers);
-
-		framebuffer.addDepthAttachment(mainDepth.getTextureId());
-
-		return framebuffer;
+		return withDepthAttachment(createColorFramebuffer(stageWritesToMain, drawBuffers), mainDepth.getTextureId());
 	}
 
 	public GlFramebuffer createShadowFramebuffer(ImmutableSet<Integer> stageWritesToAlt, int[] drawBuffers) {
@@ -315,10 +315,7 @@ public class ShadowRenderTargets {
 		}
 
 		ImmutableSet<Integer> stageWritesToMain = invert(stageWritesToAlt, drawBuffers);
-        GlFramebuffer framebuffer =  createColorFramebuffer(stageWritesToMain, drawBuffers);
-        framebuffer.addDepthAttachment(mainDepth.getTextureId());
-
-		return framebuffer;
+		return withDepthAttachment(createColorFramebuffer(stageWritesToMain, drawBuffers), mainDepth.getTextureId());
 	}
 
 	private GlFramebuffer createFullFramebuffer(boolean clearsAlt, int[] drawBuffers) {
@@ -336,11 +333,7 @@ public class ShadowRenderTargets {
 	}
 
 	public GlFramebuffer createColorFramebufferWithDepth(ImmutableSet<Integer> stageWritesToMain, int[] drawBuffers) {
-		GlFramebuffer framebuffer = createColorFramebuffer(stageWritesToMain, drawBuffers);
-
-		framebuffer.addDepthAttachment(mainDepth.getTextureId());
-
-		return framebuffer;
+		return withDepthAttachment(createColorFramebuffer(stageWritesToMain, drawBuffers), mainDepth.getTextureId());
 	}
 
 	public GlFramebuffer createColorFramebuffer(ImmutableSet<Integer> stageWritesToMain, int[] drawBuffers) {
@@ -348,38 +341,61 @@ public class ShadowRenderTargets {
 			throw new IllegalArgumentException("Framebuffer must have at least one color buffer");
 		}
 
-		GlFramebuffer framebuffer = new GlFramebuffer();
-		ownedFramebuffers.add(framebuffer);
+		final GlFramebuffer framebuffer = new GlFramebuffer();
+		try {
+			ownedFramebuffers.add(framebuffer);
 
-		int[] actualDrawBuffers = new int[drawBuffers.length];
+			int[] actualDrawBuffers = new int[drawBuffers.length];
 
-		for (int i = 0; i < drawBuffers.length; i++) {
-			actualDrawBuffers[i] = i;
+			for (int i = 0; i < drawBuffers.length; i++) {
+				actualDrawBuffers[i] = i;
 
-			if (drawBuffers[i] >= getRenderTargetCount()) {
-				// TODO: This causes resource leaks, also we should really verify this in the shaderpack parser...
-				throw new IllegalStateException("Render target with index " + drawBuffers[i] + " is not supported, only "
-					+ getRenderTargetCount() + " render targets are supported.");
+				if (drawBuffers[i] < 0 || drawBuffers[i] >= getRenderTargetCount()) {
+					throw new IllegalStateException("Render target with index " + drawBuffers[i] + " is not supported, only "
+						+ getRenderTargetCount() + " render targets are supported.");
+				}
+
+				RenderTarget target = this.getOrCreate(drawBuffers[i]);
+
+				int textureId = stageWritesToMain.contains(drawBuffers[i]) ? target.getMainTexture() : target.getAltTexture();
+
+				framebuffer.addColorAttachment(i, textureId);
 			}
 
-			RenderTarget target = this.getOrCreate(drawBuffers[i]);
+			framebuffer.drawBuffers(actualDrawBuffers);
+			framebuffer.readBuffer(0);
 
-			int textureId = stageWritesToMain.contains(drawBuffers[i]) ? target.getMainTexture() : target.getAltTexture();
-
-			framebuffer.addColorAttachment(i, textureId);
-		}
-
-		framebuffer.drawBuffers(actualDrawBuffers);
-		framebuffer.readBuffer(0);
-
-		if (GLSMFramebuffer.framebufferCompletenessIsMeaningful()) {
-			final int status = framebuffer.getStatus();
-			if (status != GL30.GL_FRAMEBUFFER_COMPLETE) {
-				throw new IllegalStateException(String.format("Unexpected error while creating shadow framebuffer: glCheckFramebufferStatus=0x%X, resolution=%d, drawBuffers=%d", status, resolution, drawBuffers.length));
+			if (GLSMFramebuffer.framebufferCompletenessIsMeaningful()) {
+				final int status = framebuffer.getStatus();
+				if (status != GL30.GL_FRAMEBUFFER_COMPLETE) {
+					throw new IllegalStateException(String.format("Unexpected error while creating shadow framebuffer: glCheckFramebufferStatus=0x%X, resolution=%d, drawBuffers=%d", status, resolution, drawBuffers.length));
+				}
 			}
-		}
 
-		return framebuffer;
+			return framebuffer;
+		} catch (RuntimeException | Error failure) {
+			discardFailed(framebuffer, failure);
+			throw failure;
+		}
+	}
+
+	private GlFramebuffer withDepthAttachment(GlFramebuffer framebuffer, int texture) {
+		try {
+			framebuffer.addDepthAttachment(texture);
+			return framebuffer;
+		} catch (RuntimeException | Error failure) {
+			discardFailed(framebuffer, failure);
+			throw failure;
+		}
+	}
+
+	private void discardFailed(GlFramebuffer framebuffer, Throwable failure) {
+		ownedFramebuffers.remove(framebuffer);
+		try {
+			framebuffer.destroy();
+		} catch (RuntimeException | Error cleanupFailure) {
+			if (cleanupFailure != failure) failure.addSuppressed(cleanupFailure);
+		}
 	}
 
 	public int getColorTextureId(int i) {

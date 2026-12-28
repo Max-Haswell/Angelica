@@ -104,7 +104,7 @@ public final class ShaderDiskCache {
 
     private static byte[] read(FileChannel ch) throws IOException {
         final long size = ch.size();
-        if (size < HEADER_BYTES || size - HEADER_BYTES > Integer.MAX_VALUE) return null;
+        if (size < HEADER_BYTES || size - HEADER_BYTES > MAX_BYTES) return null;
         final ByteBuffer header = ByteBuffer.allocate(HEADER_BYTES);
         readFully(ch, header);
         header.flip();
@@ -129,6 +129,9 @@ public final class ShaderDiskCache {
         final Path r = root;
         if (r == null) return false;
         final Path target = key.path(r);
+        // The whole cache is capped at MAX_BYTES, so a larger entry can never
+        // be retained. Reject it before creating a file or allocating a buffer.
+        if (payload.length > MAX_BYTES) return false;
         final Path tmp = target.resolveSibling(key.hex() + '.' + TMP_SEQ.getAndIncrement() + ".tmp");
         try {
             try {
@@ -201,7 +204,7 @@ public final class ShaderDiskCache {
         if (payload == null) return null;
         try {
             final ByteBuffer in = ByteBuffer.wrap(payload);
-            final int count = readCount(in);
+            final int count = readCount(in, 2 * Integer.BYTES);
             final Map<String, String> out = new LinkedHashMap<>();
             for (int i = 0; i < count; i++) {
                 out.put(readStr(in), readStr(in));

@@ -333,16 +333,21 @@ public class RenderTargets {
 	}
 
 	private GlFramebuffer createEmptyFramebuffer() {
-		GlFramebuffer framebuffer = new GlFramebuffer();
-		ownedFramebuffers.add(framebuffer);
+		final GlFramebuffer framebuffer = new GlFramebuffer();
+		try {
+			ownedFramebuffers.add(framebuffer);
 
-		framebuffer.addDepthAttachment(currentDepthTexture);
+			framebuffer.addDepthAttachment(currentDepthTexture);
 
-		// NB: Before OpenGL 3.0, all framebuffers are required to have a color attachment no matter what.
-		framebuffer.addColorAttachment(0, getOrCreate(0).getMainTexture());
-		framebuffer.noDrawBuffers();
+			// NB: Before OpenGL 3.0, all framebuffers are required to have a color attachment no matter what.
+			framebuffer.addColorAttachment(0, getOrCreate(0).getMainTexture());
+			framebuffer.noDrawBuffers();
 
-		return framebuffer;
+			return framebuffer;
+		} catch (RuntimeException | Error failure) {
+			discardFailed(framebuffer, failure);
+			throw failure;
+		}
 	}
 
 	public GlFramebuffer createDHFramebuffer(ImmutableSet<Integer> stageWritesToAlt, int[] drawBuffers) {
@@ -361,10 +366,7 @@ public class RenderTargets {
 		}
 
 		ImmutableSet<Integer> stageWritesToMain = invert(stageWritesToAlt, drawBuffers);
-        GlFramebuffer framebuffer =  createColorFramebuffer(stageWritesToMain, drawBuffers);
-        framebuffer.addDepthAttachment(currentDepthTexture);
-
-		return framebuffer;
+		return withDepthAttachment(createColorFramebuffer(stageWritesToMain, drawBuffers), currentDepthTexture);
 	}
 
 	private GlFramebuffer createFullFramebuffer(boolean clearsAlt, int[] drawBuffers) {
@@ -382,10 +384,7 @@ public class RenderTargets {
 	}
 
 	public GlFramebuffer createColorFramebufferWithDepth(ImmutableSet<Integer> stageWritesToMain, int[] drawBuffers) {
-        final GlFramebuffer framebuffer = createColorFramebuffer(stageWritesToMain, drawBuffers);
-        framebuffer.addDepthAttachment(currentDepthTexture);
-
-		return framebuffer;
+		return withDepthAttachment(createColorFramebuffer(stageWritesToMain, drawBuffers), currentDepthTexture);
 	}
 
 	public GlFramebuffer createColorFramebuffer(ImmutableSet<Integer> stageWritesToMain, int[] drawBuffers) {
@@ -395,26 +394,41 @@ public class RenderTargets {
 
 		if (parity == null || !parity.isEnabled()) {
 			final GlFramebuffer framebuffer = new GlFramebuffer();
-			ownedFramebuffers.add(framebuffer);
-			attachColor(framebuffer, stageWritesToMain, drawBuffers, false);
-			return framebuffer;
+			try {
+				ownedFramebuffers.add(framebuffer);
+				attachColor(framebuffer, stageWritesToMain, drawBuffers, false);
+				return framebuffer;
+			} catch (RuntimeException | Error failure) {
+				discardFailed(framebuffer, failure);
+				throw failure;
+			}
 		}
 
 		final ParityFramebuffer framebuffer = new ParityFramebuffer(parity);
-		ownedFramebuffers.add(framebuffer);
-		attachColor(framebuffer, stageWritesToMain, drawBuffers, false);
-		if (!parity.isFinalized()) {
-			pendingParity.add(new PendingParityFramebuffer(framebuffer, stageWritesToMain, drawBuffers));
-		} else if (parity.affectsAny(drawBuffers)) {
-			framebuffer.setOdd(buildOddVariant(stageWritesToMain, drawBuffers));
+		try {
+			ownedFramebuffers.add(framebuffer);
+			attachColor(framebuffer, stageWritesToMain, drawBuffers, false);
+			if (!parity.isFinalized()) {
+				pendingParity.add(new PendingParityFramebuffer(framebuffer, stageWritesToMain, drawBuffers));
+			} else if (parity.affectsAny(drawBuffers)) {
+				framebuffer.setOdd(buildOddVariant(stageWritesToMain, drawBuffers));
+			}
+			return framebuffer;
+		} catch (RuntimeException | Error failure) {
+			discardFailed(framebuffer, failure);
+			throw failure;
 		}
-		return framebuffer;
 	}
 
 	private GlFramebuffer buildOddVariant(ImmutableSet<Integer> stageWritesToMain, int[] drawBuffers) {
 		final GlFramebuffer odd = new GlFramebuffer();
-		attachColor(odd, stageWritesToMain, drawBuffers, true);
-		return odd;
+		try {
+			attachColor(odd, stageWritesToMain, drawBuffers, true);
+			return odd;
+		} catch (RuntimeException | Error failure) {
+			cleanupFailed(odd, failure);
+			throw failure;
+		}
 	}
 
 	private void attachColor(GlFramebuffer framebuffer, ImmutableSet<Integer> stageWritesToMain, int[] drawBuffers, boolean flipParityBuffers) {
@@ -423,8 +437,7 @@ public class RenderTargets {
 		for (int i = 0; i < drawBuffers.length; i++) {
 			actualDrawBuffers[i] = i;
 
-			if (drawBuffers[i] >= getRenderTargetCount()) {
-				// TODO: This causes resource leaks, also we should really verify this in the shaderpack parser...
+			if (drawBuffers[i] < 0 || drawBuffers[i] >= getRenderTargetCount()) {
 				throw new IllegalStateException("Render target with index " + drawBuffers[i] + " is not supported, only "
 						+ getRenderTargetCount() + " render targets are supported.");
 			}
@@ -449,6 +462,30 @@ public class RenderTargets {
 		}
 	}
 
+	private GlFramebuffer withDepthAttachment(GlFramebuffer framebuffer, int texture) {
+		try {
+			framebuffer.addDepthAttachment(texture);
+			return framebuffer;
+		} catch (RuntimeException | Error failure) {
+			discardFailed(framebuffer, failure);
+			throw failure;
+		}
+	}
+
+	private void discardFailed(GlFramebuffer framebuffer, Throwable failure) {
+		ownedFramebuffers.remove(framebuffer);
+		pendingParity.removeIf(pending -> pending.framebuffer == framebuffer);
+		cleanupFailed(framebuffer, failure);
+	}
+
+	private static void cleanupFailed(GlFramebuffer framebuffer, Throwable failure) {
+		try {
+			framebuffer.destroy();
+		} catch (RuntimeException | Error cleanupFailure) {
+			if (cleanupFailure != failure) failure.addSuppressed(cleanupFailure);
+		}
+	}
+
 	public void setParityState(ParityFlipState parity) {
 		this.parity = parity;
 	}
@@ -466,10 +503,15 @@ public class RenderTargets {
 			for (PendingParityFramebuffer pending : pendingParity) {
 				if (parity.isEnabled() && parity.affectsAny(pending.drawBuffers)) {
 					final GlFramebuffer odd = buildOddVariant(pending.stageWritesToMain, pending.drawBuffers);
-					if (pending.framebuffer.hasDepthAttachment()) {
-						odd.addDepthAttachment(currentDepthTexture);
+					try {
+						if (pending.framebuffer.hasDepthAttachment()) {
+							odd.addDepthAttachment(currentDepthTexture);
+						}
+						pending.framebuffer.setOdd(odd);
+					} catch (RuntimeException | Error failure) {
+						cleanupFailed(odd, failure);
+						throw failure;
 					}
-					pending.framebuffer.setOdd(odd);
 				}
 			}
 		}
