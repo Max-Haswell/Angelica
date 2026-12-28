@@ -137,6 +137,7 @@ public final class ShaderGlint {
         final int texture = textureForTint(tint);
         if (texture != 0) {
             GLSMTextures.glBindTexture(GL11.GL_TEXTURE_2D, texture);
+            ModelPartBatcher.onTextureSwap(texture, tint);
         }
     }
 
