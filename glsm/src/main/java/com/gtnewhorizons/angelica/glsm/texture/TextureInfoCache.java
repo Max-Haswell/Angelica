@@ -166,16 +166,16 @@ public class TextureInfoCache {
 
         if (GLStateManager.isSplashComplete()) {
             cache.remove(id);
-            for (IntConsumer listener : deleteListeners) listener.accept(id);
-            return;
+        } else {
+            // During splash: lock for thread safety
+            lock.lock();
+            try {
+                cache.remove(id);
+            } finally {
+                lock.unlock();
+            }
         }
-
-        // During splash: lock for thread safety
-        lock.lock();
-        try {
-            cache.remove(id);
-        } finally {
-            lock.unlock();
-        }
+        // Listeners own dependent caches and must be invalidated in both context modes.
+        for (IntConsumer listener : deleteListeners) listener.accept(id);
     }
 }

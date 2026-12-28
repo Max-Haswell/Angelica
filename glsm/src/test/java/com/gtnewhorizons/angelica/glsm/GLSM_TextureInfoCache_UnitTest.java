@@ -127,6 +127,10 @@ public class GLSM_TextureInfoCache_UnitTest {
 
         TextureInfo info = TextureInfoCache.INSTANCE.getInfo(texId);
         assertNotNull(info);
+        final int[] deleted = {-1};
+        TextureInfoCache.INSTANCE.addDeleteListener(id -> {
+            if (id == texId) deleted[0] = id;
+        });
 
         // Disable caching (simulate SharedDrawable context)
         boolean originalSplash = SplashWindow.isSplashComplete();
@@ -138,6 +142,7 @@ public class GLSM_TextureInfoCache_UnitTest {
             assertFalse(GLStateManager.isCachingEnabled());
 
             GLSMTextures.glDeleteTextures(texId);
+            assertEquals(texId, deleted[0], "delete listeners must run while splash caching is disabled");
 
             SplashWindow.setSplashComplete(true);
 
