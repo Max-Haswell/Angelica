@@ -144,31 +144,11 @@ public class Iris {
     // Used in favor of queueDefaultShaderPackOptionValues() for resetting as the
     // behavior is more concrete and therefore is more likely to repair a user's issues
     private static boolean resetShaderPackOptions = false;
-    private static boolean loadShaderPackWhenPossible = false;
 
     private static String IRIS_VERSION;
     @Getter
     private static boolean fallback;
     private static Exception terrainFailure;
-
-    public static boolean loadedIncompatiblePack() {
-        return DHCompat.lastPackIncompatible();
-    }
-
-    public static void loadShaderpackWhenPossible() {
-        loadShaderPackWhenPossible = true;
-    }
-
-    public static void tryLoadShaderpackWhenPossible() {
-        if (loadShaderPackWhenPossible) {
-            loadShaderPackWhenPossible = false;
-            try {
-                reload();
-            } catch (IOException e) {
-                logger.error("Error during deferred shader reload", e);
-            }
-        }
-    }
 
     public static final class ShaderTransformExecutor {
         static {
@@ -330,17 +310,8 @@ public class Iris {
 
         PBRTextureManager.INSTANCE.init();
 
-        boolean isDHLoaded;
-        try {
-            Class.forName("com.seibel.distanthorizons.DistantHorizonsTweaker");
-            isDHLoaded = true;
-        }
-        catch (Exception e) {
-            isDHLoaded = false;
-        }
-
         // When DH is present, defer shaderpack loading until its init callback has run.
-        if (!isDHLoaded) {
+        if (!DHCompat.isPresent()) {
             loadShaderpack();
         }
     }
@@ -359,10 +330,15 @@ public class Iris {
         // the player is in the overworld.
         // See: https://github.com/IrisShaders/Iris/issues/323
         lastDimensionName = "Overworld";
-        // With DH present, pack loading is deferred until DH's init callback;
-        // process it here too so the main-menu shader GUI sees a loaded pack.
-        tryLoadShaderpackWhenPossible();
-        compileEveryShaderFolder();
+        if (DHCompat.isPresent()) {
+            try {
+                reload();
+            } catch (IOException e) {
+                logger.error("Error during deferred shader reload", e);
+            }
+        } else {
+            compileEveryShaderFolder();
+        }
         Iris.getPipelineManager().preparePipeline("Overworld");
     }
 
@@ -842,9 +818,6 @@ public class Iris {
     }
 
     public static void reload() throws IOException {
-        // This reload is the deferred load itself; don't leave the flag set.
-        loadShaderPackWhenPossible = false;
-
         // allows shaderpacks to be changed at runtime
         irisConfig.initialize();
 
@@ -866,12 +839,6 @@ public class Iris {
         // https://github.com/IrisShaders/Iris/issues/1330
         if (Minecraft.getMinecraft().theWorld != null) {
             Iris.getPipelineManager().preparePipeline(Iris.getCurrentDimensionName());
-        }
-
-        if (loadedIncompatiblePack() && Minecraft.getMinecraft().thePlayer != null) {
-            Iris.logger.warn("Incompatible pack for DH!");
-            Minecraft.getMinecraft().thePlayer.addChatMessage(new ChatComponentText(EnumChatFormatting.BOLD.toString() + EnumChatFormatting.RED + "This pack doesn't have DH support."));
-            Minecraft.getMinecraft().thePlayer.addChatMessage(new ChatComponentText(EnumChatFormatting.RED + "Distant Horizons (DH) chunks won't show up. This isn't a bug, get another shader."));
         }
     }
 
