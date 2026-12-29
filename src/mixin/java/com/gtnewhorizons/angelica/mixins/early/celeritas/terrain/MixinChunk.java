@@ -3,6 +3,7 @@ package com.gtnewhorizons.angelica.mixins.early.celeritas.terrain;
 import java.util.Map;
 
 import net.minecraft.block.Block;
+import net.minecraft.client.Minecraft;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.world.ChunkPosition;
 import net.minecraft.world.World;
@@ -20,7 +21,6 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-import com.gtnewhorizon.gtnhlib.client.renderer.TessellatorManager;
 import com.gtnewhorizon.gtnhlib.hash.Fnv1a64;
 import com.gtnewhorizons.angelica.compat.ModStatus;
 import com.gtnewhorizons.angelica.event.ChunkBiomeDataChangedEvent;
@@ -89,8 +89,17 @@ public abstract class MixinChunk implements IChunkTileEntityMapHolder {
         // (e.g. EnderIO conduit bundles) and recurse into more creation (#1960).
         // Checking the slice alone misses fallback meshing executions that run on a
         // worker without a bound WorldSlice (ChunkCache over the real world).
-        if (RenderThreadContext.hasWorldSlice() || !TessellatorManager.isOnMainThread()) return false;
-        return block.hasTileEntity(meta);
+        // Do NOT use TessellatorManager.isOnMainThread() as a worker test here: its
+        // "main" thread is whoever touched the class first, which in singleplayer can
+        // be the integrated server thread (or the client, depending on startup order).
+        // The losing side then silently loses every World.setTileEntity and TE
+        // auto-creation: server containers get no tile entities, so chest/beacon GUIs
+        // never open and S35 description packets are never sent (false "declares
+        // getDescriptionPacket() but never sent one" warnings).
+        if (RenderThreadContext.hasWorldSlice()) return false;
+        if (!this.worldObj.isRemote) return block.hasTileEntity(meta);
+        if (Minecraft.getMinecraft().isCallingFromMinecraftThread()) return block.hasTileEntity(meta);
+        return false;
     }
 
     @Redirect(method = "func_150806_e", at = @At(value = "INVOKE", target = "Ljava/util/Map;remove(Ljava/lang/Object;)Ljava/lang/Object;"))
