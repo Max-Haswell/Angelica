@@ -98,7 +98,9 @@ public abstract class MixinChunk implements IChunkTileEntityMapHolder {
         // getDescriptionPacket() but never sent one" warnings).
         if (RenderThreadContext.hasWorldSlice()) return false;
         if (!this.worldObj.isRemote) return block.hasTileEntity(meta);
-        if (Minecraft.getMinecraft().isCallingFromMinecraftThread()) return block.hasTileEntity(meta);
+        // isCallingFromMinecraftThread() (func_152345_ab) is not mapped in the MCP set
+        // this build uses, so it is only reachable under its SRG name.
+        if (Minecraft.getMinecraft().func_152345_ab()) return block.hasTileEntity(meta);
         return false;
     }
 

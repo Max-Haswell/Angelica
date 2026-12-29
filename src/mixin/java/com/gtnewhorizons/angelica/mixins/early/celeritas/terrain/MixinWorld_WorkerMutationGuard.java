@@ -32,7 +32,9 @@ public abstract class MixinWorld_WorkerMutationGuard {
         if (!this.isRemote) return;
 
         final WorldSlice slice = RenderThreadContext.workerSlice();
-        if (slice == null && Minecraft.getMinecraft().isCallingFromMinecraftThread()) return;
+        // isCallingFromMinecraftThread() (func_152345_ab) is not mapped in the MCP set
+        // this build uses, so it is only reachable under its SRG name.
+        if (slice == null && Minecraft.getMinecraft().func_152345_ab()) return;
 
         WorkerWorldAccess.blockedWrite("setTileEntity", x, y, z, slice == null ? null : slice.getRenderingBlock());
         ci.cancel();
