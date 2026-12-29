@@ -1,9 +1,7 @@
 package net.coderbot.iris.shadows.frustum.advanced;
 
-import cpw.mods.fml.common.Optional;
-import com.seibel.distanthorizons.api.interfaces.override.rendering.IDhApiShadowCullingFrustum;
-import com.seibel.distanthorizons.api.objects.math.DhApiMat4f;
 import net.coderbot.iris.shadows.frustum.BoxCuller;
+import net.coderbot.iris.shadows.frustum.DhCullingFrustumDelegate;
 import net.minecraft.client.renderer.culling.Frustrum;
 import net.minecraft.util.AxisAlignedBB;
 import org.embeddedt.embeddium.impl.render.viewport.Viewport;
@@ -37,8 +35,7 @@ import org.joml.Vector4f;
  * are not sensitive to the specific internal ordering of planes and corners, in order to avoid potential bugs at the
  * cost of slightly more computations.</p>
  */
-@Optional.Interface(modid = "distanthorizons", iface = "com.seibel.distanthorizons.api.interfaces.override.rendering.IDhApiShadowCullingFrustum")
-public class AdvancedShadowCullingFrustum extends Frustrum implements ViewportProvider, Frustum, ShadowSearchFrustum, IDhApiShadowCullingFrustum {
+public class AdvancedShadowCullingFrustum extends Frustrum implements ViewportProvider, Frustum, ShadowSearchFrustum, DhCullingFrustumDelegate {
 	private static final int MAX_CLIPPING_PLANES = 13;
 
 	/**
@@ -366,16 +363,14 @@ public class AdvancedShadowCullingFrustum extends Frustrum implements ViewportPr
 		return inside ? FULLY_INSIDE : PARTIALLY_INSIDE;
 	}
 
-	@Optional.Method(modid = "distanthorizons")
 	@Override
-	public void update(int worldMinBlockY, int worldMaxBlockY, DhApiMat4f worldViewProjection) {
+	public void updateDh(int worldMinBlockY, int worldMaxBlockY) {
 		this.worldMinYDH = worldMinBlockY;
 		this.worldMaxYDH = worldMaxBlockY;
 	}
 
-	@Optional.Method(modid = "distanthorizons")
 	@Override
-	public boolean intersects(int lodBlockPosMinX, int lodBlockPosMinZ, int lodBlockWidth, int lodDetailLevel) {
+	public boolean intersectsDh(int lodBlockPosMinX, int lodBlockPosMinZ, int lodBlockWidth) {
 		return this.isVisible(lodBlockPosMinX, this.worldMinYDH, lodBlockPosMinZ, lodBlockPosMinX + lodBlockWidth, this.worldMaxYDH, lodBlockPosMinZ + lodBlockWidth);
 	}
 }

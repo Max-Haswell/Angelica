@@ -7,7 +7,6 @@ import com.gtnewhorizons.angelica.rendering.RenderingState;
 import com.seibel.distanthorizons.api.DhApi;
 import com.seibel.distanthorizons.api.enums.rendering.EDhApiFogDrawMode;
 import com.seibel.distanthorizons.api.enums.rendering.EDhApiRenderPass;
-import com.seibel.distanthorizons.api.interfaces.override.IDhApiOverrideable;
 import com.seibel.distanthorizons.api.interfaces.override.rendering.IDhApiFramebuffer;
 import com.seibel.distanthorizons.api.interfaces.override.rendering.IDhApiGenericObjectShaderProgram;
 import com.seibel.distanthorizons.api.interfaces.override.rendering.IDhApiShadowCullingFrustum;
@@ -32,6 +31,7 @@ import net.coderbot.iris.Iris;
 import net.coderbot.iris.pipeline.ShadowRenderer;
 import net.coderbot.iris.pipeline.WorldRenderingPipeline;
 import net.coderbot.iris.shadows.ShadowRenderingState;
+import net.coderbot.iris.shadows.frustum.DhCullingFrustumDelegate;
 import net.coderbot.iris.uniforms.CapturedRenderingState;
 import net.irisshaders.iris.api.v0.IrisApi;
 import org.joml.Matrix4f;
@@ -43,6 +43,7 @@ public class LodRendererEvents {
     private static final int WORLD_MIN_Y = 0;
 
     private static boolean eventHandlersBound = false;
+    private static final DhShadowCullingFrustum SHADOW_CULLING_FRUSTUM = new DhShadowCullingFrustum();
 
     private static boolean atTranslucent = false;
     private static int textureWidth;
@@ -166,6 +167,15 @@ public class LodRendererEvents {
         return Iris.getPipelineManager().getPipeline().map(WorldRenderingPipeline::getDHCompat).map(DHCompat::getInstance).orElse(DHCompatInternal.SHADERLESS);
     }
 
+    private static void bindShadowCullingFrustum() {
+        SHADOW_CULLING_FRUSTUM.setDelegate((DhCullingFrustumDelegate) ShadowRenderer.FRUSTUM);
+        OverrideInjector.INSTANCE.bind(IDhApiShadowCullingFrustum.class, SHADOW_CULLING_FRUSTUM);
+    }
+
+    private static void unbindShadowCullingFrustum() {
+        OverrideInjector.INSTANCE.unbind(IDhApiShadowCullingFrustum.class, SHADOW_CULLING_FRUSTUM);
+    }
+
     private static void setupCreateDepthTextureEvent() {
         DhApiColorDepthTextureCreatedEvent beforeRenderEvent = new DhApiColorDepthTextureCreatedEvent() {
             @Override
@@ -269,7 +279,7 @@ public class LodRendererEvents {
             public void beforeSetup(DhApiEventParam<DhApiRenderParam> event) {
                 DHCompatInternal instance = getInstance();
 
-                OverrideInjector.INSTANCE.unbind(IDhApiShadowCullingFrustum.class, (IDhApiOverrideable) ShadowRenderer.FRUSTUM);
+                unbindShadowCullingFrustum();
                 OverrideInjector.INSTANCE.unbind(IDhApiFramebuffer.class, instance.getShadowFBWrapper());
                 OverrideInjector.INSTANCE.unbind(IDhApiFramebuffer.class, instance.getSolidFBWrapper());
                 OverrideInjector.INSTANCE.unbind(IDhApiGenericObjectShaderProgram.class, instance.getGenericShader());
@@ -280,7 +290,7 @@ public class LodRendererEvents {
                     }
                     if (ShadowRenderingState.areShadowsCurrentlyBeingRendered() && instance.shouldOverrideShadow) {
                         OverrideInjector.INSTANCE.bind(IDhApiFramebuffer.class, instance.getShadowFBWrapper());
-                        OverrideInjector.INSTANCE.bind(IDhApiShadowCullingFrustum.class, (IDhApiOverrideable) ShadowRenderer.FRUSTUM);
+                        bindShadowCullingFrustum();
                     } else {
                         OverrideInjector.INSTANCE.bind(IDhApiFramebuffer.class, instance.getSolidFBWrapper());
                     }
@@ -391,7 +401,7 @@ public class LodRendererEvents {
                 if (IrisApi.getInstance().isShaderPackInUse()) {
                     DHCompatInternal instance = getInstance();
 
-                    OverrideInjector.INSTANCE.unbind(IDhApiShadowCullingFrustum.class, (IDhApiOverrideable) ShadowRenderer.FRUSTUM);
+                    unbindShadowCullingFrustum();
                     OverrideInjector.INSTANCE.unbind(IDhApiFramebuffer.class, instance.getShadowFBWrapper());
                     OverrideInjector.INSTANCE.unbind(IDhApiFramebuffer.class, instance.getSolidFBWrapper());
 
