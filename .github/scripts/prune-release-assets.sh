@@ -4,11 +4,12 @@ set -euo pipefail
 : "${REPO:?REPO required}"
 : "${TAG:?TAG required}"
 
-# This fork publishes exactly one file per release: Angelica-<internal-version>.jar.
-# The internal mod version is the tag without the v prefix padded to X.Y.Z
-# (v36 -> 36.0.0, see gradle/mod-version.gradle.kts), so the built main jar is
-# angelica-36.0.0.jar. The upstream release workflow also uploads the
-# -api/-dev/-sources/-predowngrade variants; rename the main jar and delete the rest.
+# This fork publishes exactly one file per release: Angelica-<tag>.jar (e.g.
+# Angelica-v36.jar). The internal mod version differs: it is the tag without the
+# v prefix padded to X.Y.Z (v36 -> 36.0.0, see gradle/mod-version.gradle.kts), so
+# the built main jar is angelica-36.0.0.jar. The upstream release workflow also
+# uploads the -api/-dev/-sources/-predowngrade variants; rename the main jar and
+# delete the rest.
 internal="${TAG#v}"
 dots=$(printf '%s' "$internal" | tr -cd '.' | wc -c)
 if [ "$dots" -eq 0 ]; then
@@ -16,7 +17,7 @@ if [ "$dots" -eq 0 ]; then
 elif [ "$dots" -eq 1 ]; then
   internal="${internal}.0"
 fi
-main_dst="Angelica-${internal}.jar"
+main_dst="Angelica-${TAG}.jar"
 
 assets=$(gh api "repos/${REPO}/releases/tags/${TAG}" --jq '.assets[] | [.id, .name] | @tsv')
 
