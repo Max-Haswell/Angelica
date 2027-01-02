@@ -9,6 +9,7 @@ import com.gtnewhorizons.angelica.glsm.shader.ShaderDiskCache;
 import com.gtnewhorizons.angelica.glsm.testutil.Reflect;
 import net.coderbot.iris.gl.shader.ShaderCompileException;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.lwjgl.opengl.GL11;
@@ -33,6 +34,17 @@ class ProgramRequestGLTest {
     private static final String FRAGMENT = "#version 330 core\nin vec2 uv;\nout vec4 color;\nvoid main() { color = vec4(uv, 0.0, 1.0); }";
     private static final String OTHER_INPUT = "#version 330 core\nin vec4 uv;\nout vec4 color;\nvoid main() { color = uv; }";
     private static final String BROKEN = "#version 330 core\nout vec4 color;\nvoid main() { color = vec2(1.0); }";
+
+    @BeforeEach
+    void unbindLeftoverCurrentProgram() {
+        // Другие GL-тесты этой JVM могут оставить текущую программу связанной.
+        // Имя delete-pending программы остаётся занятым у драйвера до отвязки,
+        // а из-за повторного использования имён свежая программа может получить
+        // тот же номер — тогда её удаление станет отложенным и discard-тест
+        // увидит isProgram == true после discardLeftovers. Сбрасываем привязку
+        // перед каждым тестом, чтобы класс не зависел от соседей по JVM.
+        GLSMPrograms.glUseProgram(0);
+    }
 
     @AfterEach
     void deletePrograms() {
