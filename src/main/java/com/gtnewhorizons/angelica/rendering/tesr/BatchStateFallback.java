@@ -21,6 +21,31 @@ final class BatchStateFallback {
         final ModelPartBatcher models = ModelPartBatcher.INSTANCE;
         final TesrBatchRenderer tesrs = TesrBatchRenderer.INSTANCE;
         if (!models.isActive() && !tesrs.hasPendingGeometry()) return;
+        // An already-excluded renderer (denied on an earlier frame) renders immediate, so
+        // its uncaptured mutations cannot reorder its own geometry. Nothing needs to be
+        // probed or recorded here; the only obligation left is draining geometry that
+        // other renderers queued, before the mutation takes effect. Such renderers emit
+        // many uncaptured calls per frame (texgen planes, texture-matrix edits), so this
+        // fast path saves the per-call state save/restore in the steady state.
+        if (BatchEligibility.insideExcludedScope()) {
+            if (!models.hasQueuedGeometry() && !tesrs.hasQueuedGeometry()) return;
+            final int drainMode = GLSMMatrices.getMatrixMode().getMode();
+            final int drainUnit = GLSMTextures.getActiveTextureUnit();
+            final int drainVao = GLSMVertexInput.getBoundVAO();
+            final int drainBuffer = GLSMBuffers.getBoundVBO();
+            try {
+                GLSMMatrices.glMatrixMode(GL11.GL_MODELVIEW);
+                TranslucentPeel.flush();
+                models.flushForStateChange();
+                tesrs.flushForStateChange();
+            } finally {
+                GLSMMatrices.glMatrixMode(drainMode);
+                GLSMTextures.glActiveTexture(GL13.GL_TEXTURE0 + drainUnit);
+                GLSMVertexInput.glBindVertexArray(drainVao);
+                GLSMBuffers.glBindBuffer(GL15.GL_ARRAY_BUFFER, drainBuffer);
+            }
+            return;
+        }
         // Pass setup may establish defaults after beginPass, before any renderer or queued draw.
         if (!models.hasQueuedGeometry() && !tesrs.hasQueuedGeometry() && !BatchEligibility.insideRenderer()) return;
         if (models.entityPassActive()) {

@@ -14,6 +14,7 @@ public final class BatchEligibility {
 
     private static int depth;
     private static boolean allowed;
+    private static boolean excludedScope;
     private static long drawsAtStart;
     private static long expectedDraws;
     private static long foreignDraws;
@@ -29,7 +30,7 @@ public final class BatchEligibility {
 
     private static final class SavedScope {
         int depth, bracketDepth, parts;
-        boolean allowed, uncapturedState;
+        boolean allowed, uncapturedState, excludedScope;
         ModelPartBatcher.BailReason allowedBail;
         long drawsAtStart, expectedDraws, foreignDraws, bracketDrawsAtStart, bracketExpectedAtStart, isolatedDrawsAtStart;
 
@@ -37,6 +38,7 @@ public final class BatchEligibility {
             depth = BatchEligibility.depth;
             allowed = BatchEligibility.allowed;
             uncapturedState = BatchEligibility.uncapturedState;
+            excludedScope = BatchEligibility.excludedScope;
             allowedBail = BatchEligibility.allowedBail;
             drawsAtStart = BatchEligibility.drawsAtStart;
             expectedDraws = BatchEligibility.expectedDraws;
@@ -52,6 +54,7 @@ public final class BatchEligibility {
             BatchEligibility.depth = depth;
             BatchEligibility.allowed = allowed;
             BatchEligibility.uncapturedState = uncapturedState;
+            BatchEligibility.excludedScope = excludedScope;
             BatchEligibility.allowedBail = allowedBail;
             BatchEligibility.drawsAtStart = drawsAtStart;
             BatchEligibility.expectedDraws = expectedDraws + drawCount - isolatedDrawsAtStart;
@@ -83,6 +86,9 @@ public final class BatchEligibility {
 
     public static boolean begin(byte state, long drawCount) {
         if (depth++ > 0) return allowed;
+        // Renderers already excluded on a previous frame render everything immediate;
+        // the batch-state guard skips its probe bookkeeping for their whole scope.
+        excludedScope = state == DENIED;
         drawsAtStart = drawCount;
         expectedDraws = 0L;
         foreignDraws = 0L;
@@ -97,6 +103,7 @@ public final class BatchEligibility {
     public static byte end(byte state, long drawCount) {
         if (--depth > 0) return state;
         allowed = false;
+        excludedScope = false;
         GLSMHooks.resolvePendingProgram();
         if (uncapturedState) return DENIED;
         if (parts == 0) return state;
@@ -113,6 +120,9 @@ public final class BatchEligibility {
     }
 
     static boolean insideRenderer() { return depth != 0; }
+
+    /** True while the outermost renderer scope belongs to a renderer already excluded from batching. */
+    static boolean insideExcludedScope() { return excludedScope; }
 
     static void onUncapturedState() {
         EntityShadowReplay.rejectUncapturedState();
