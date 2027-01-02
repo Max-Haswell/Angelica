@@ -4,6 +4,7 @@ import com.google.common.collect.ImmutableSet;
 import com.gtnewhorizons.angelica.glsm.GLCoreTest;
 import com.gtnewhorizons.angelica.glsm.GLSMPrograms;
 import com.gtnewhorizons.angelica.glsm.RenderSystem;
+import com.gtnewhorizons.angelica.glsm.backend.BackendManager;
 import com.gtnewhorizons.angelica.glsm.shader.ProgramBinaryCache;
 import com.gtnewhorizons.angelica.glsm.shader.ShaderDiskCache;
 import com.gtnewhorizons.angelica.glsm.testutil.Reflect;
@@ -25,7 +26,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assertions.fail;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 @GLCoreTest
@@ -38,13 +38,17 @@ class ProgramRequestGLTest {
 
     @BeforeEach
     void unbindLeftoverCurrentProgram() {
-        // Другие GL-тесты этой JVM могут оставить текущую программу связанной.
-        // Имя delete-pending программы остаётся занятым у драйвера до отвязки,
-        // а из-за повторного использования имён свежая программа может получить
-        // тот же номер — тогда её удаление станет отложенным и discard-тест
-        // увидит isProgram == true после discardLeftovers. Сбрасываем привязку
-        // перед каждым тестом, чтобы класс не зависел от соседей по JVM.
-        GLSMPrograms.glUseProgram(0);
+        // Другие GL-тесты этой JVM могут оставить программу связанной (и даже
+        // удалённой прямо в связанном состоянии): имя delete-pending программы
+        // остаётся занятым у драйвера до отвязки, а из-за повторного использования
+        // имён свежая программа может получить тот же номер — тогда её удаление
+        // станет отложенным и discard-тест увидит isProgram == true после
+        // discardLeftovers. Кэш GLSM при этом может считать текущей программу 0
+        // и пропустить glUseProgram(0) как избыточный, поэтому отвязываем
+        // принудительно, на уровне бэкенда (драйвера).
+        if (GL11.glGetInteger(GL20.GL_CURRENT_PROGRAM) != 0) {
+            BackendManager.RENDER_BACKEND.useProgram(0);
+        }
     }
 
     @AfterEach
@@ -95,19 +99,11 @@ class ProgramRequestGLTest {
 
     @Test
     void discardDeletesProgramsNobodyTook() {
-        final int current0 = GL11.glGetInteger(GL20.GL_CURRENT_PROGRAM);
         assertTrue(request(FRAGMENT));
         final int requested = pendingProgram();
-        final boolean isBefore = GLSMPrograms.glIsProgram(requested);
+        assertTrue(GLSMPrograms.glIsProgram(requested));
         ProgramRequests.discardLeftovers();
-        final boolean isAfter = GLSMPrograms.glIsProgram(requested);
-        if (isBefore && isAfter) {
-            // Временная диагностика CI: убирается после разбора.
-            fail("DIAG2 current0=" + current0 + " requested=" + requested
-                + " pendingDeletion=" + GLSMPrograms.isProgramPendingDeletion(requested)
-                + " currentAfter=" + GL11.glGetInteger(GL20.GL_CURRENT_PROGRAM));
-        }
-        assertFalse(isAfter);
+        assertFalse(GLSMPrograms.glIsProgram(requested));
         assertTrue(pending().isEmpty());
     }
 
