@@ -66,9 +66,10 @@ jobs:
           if ! xvfb-run --server-args="-screen 0 1366x768x24" ./gradlew --build-cache --info --stacktrace build > test.log 2>&1; then
             grep -E "FAILED|error:|What went wrong|Execution failed|tests completed" -A 3 test.log | head -n 120
             # HTML/XML reports are uploaded by the next step; also emit the
-            # failing test class/method lines as annotations when present.
-            grep -E "> .* FAILED$" test.log | head -n 40 | while IFS= read -r line; do
-              echo "::error::${line}"
+            # failing test class/method lines plus their assertion messages
+            # as annotations when present (raw job logs are not always reachable).
+            grep -E -A 2 "> .* FAILED$" test.log | head -n 100 | while IFS= read -r line; do
+              [ "$line" = "--" ] || echo "::error::${line}"
             done
             tail -n 40 test.log
             exit 1
