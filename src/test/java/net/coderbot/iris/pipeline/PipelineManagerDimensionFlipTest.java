@@ -11,6 +11,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -76,15 +77,18 @@ class PipelineManagerDimensionFlipTest {
         try {
             manager.preparePipeline("Overworld");
             manager.preparePipeline("The End"); // неконфирмованный кадр: без teardown
+            final WorldRenderingPipeline firstEndPipeline = manager.getPipelineNullable();
             manager.preparePipeline("The End"); // устоялось: один teardown
             manager.preparePipeline("The End"); // стабильно: без нового teardown
+
+            assertEquals(Map.of("Overworld", 1, "The End", 2), creations, "the settled change recreates the new dimension's pipeline after the teardown");
+            verify(byDimension.get("Overworld"), times(1)).destroy();
+            verify(firstEndPipeline, times(1)).destroy();
+            final WorldRenderingPipeline served = manager.getPipelineNullable();
+            assertEquals(byDimension.get("The End"), served, "the served pipeline is the freshly created one");
+            assertNotSame(firstEndPipeline, served, "the stale pipeline is not served after the teardown");
         } finally {
             IrisShaderProviderHolder.setProvider(savedProvider);
         }
-
-        assertEquals(Map.of("Overworld", 1, "The End", 2), creations, "the settled change recreates the new dimension's pipeline after the teardown");
-        verify(byDimension.get("Overworld"), times(1)).destroy();
-        verify(byDimension.get("The End"), times(1)).destroy();
-        assertEquals(byDimension.get("The End"), manager.getPipelineNullable(), "the served pipeline is the freshly created one");
     }
 }
