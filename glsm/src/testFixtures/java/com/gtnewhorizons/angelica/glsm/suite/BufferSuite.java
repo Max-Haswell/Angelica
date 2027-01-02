@@ -1,11 +1,13 @@
 package com.gtnewhorizons.angelica.glsm.suite;
 
+import com.gtnewhorizons.angelica.glsm.BufferContents;
 import com.gtnewhorizons.angelica.glsm.GLSMBuffers;
 import com.gtnewhorizons.angelica.glsm.GLSMDraws;
 import com.gtnewhorizons.angelica.glsm.GLSMPrograms;
 import com.gtnewhorizons.angelica.glsm.GLSMRasterizer;
 import com.gtnewhorizons.angelica.glsm.GLSMVertexInput;
 import com.gtnewhorizons.angelica.glsm.RenderSystem;
+import com.gtnewhorizons.angelica.glsm.backend.BackendManager;
 import com.gtnewhorizons.angelica.glsm.streaming.PersistentStreamingBuffer;
 import com.gtnewhorizons.angelica.glsm.streaming.StreamingUploader;
 import org.junit.jupiter.api.Test;
@@ -17,6 +19,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GL12;
 import org.lwjgl.opengl.GL15;
 import org.lwjgl.opengl.GL30;
 import org.lwjgl.opengl.GL31;
@@ -29,6 +32,7 @@ import java.nio.ByteBuffer;
 import java.nio.IntBuffer;
 import java.util.Arrays;
 import java.util.function.Consumer;
+import java.util.function.IntConsumer;
 import java.util.stream.Stream;
 
 import static com.gtnewhorizons.angelica.glsm.suite.Buf.pattern;
@@ -100,6 +104,74 @@ public abstract class BufferSuite extends GlSuite {
         final int buffer = storage ? immutable(usageOrFlags, size, size) : withUsage(usageOrFlags, size, size);
         assertBytes(pattern(size, size), buffer, "all of it");
         if (size > 8) assertArrayEquals(Arrays.copyOfRange(pattern(size, size), size / 2, size / 2 + 8), Buf.read(buffer, size / 2, 8), "a part");
+    }
+
+    private static Arguments known(String after, Need need, IntConsumer action) {
+        return Arguments.of(after, need, true, action);
+    }
+
+    private static Arguments unknown(String after, Need need, IntConsumer action) {
+        return Arguments.of(after, need, false, action);
+    }
+
+    static Stream<Arguments> changes() {
+        final ByteBuffer data = Buf.direct(pattern(64, 2));
+        return Stream.of(
+            known("nothing else", null, b -> {}),
+            known("data", null, b -> GLSMBuffers.glBufferData(ARRAY, data, DYNAMIC)),
+            known("data from an int array", null, b -> GLSMBuffers.glBufferData(ARRAY, Buf.ints(pattern(64, 2)), STATIC)),
+            known("data from a float array", null, b -> GLSMBuffers.glBufferData(ARRAY, new float[] {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16}, STATIC)),
+            known("named data", Need.GL_45, b -> GLSMBuffers.glNamedBufferData(b, data, STATIC)),
+            known("sub data", null, b -> GLSMBuffers.glBufferSubData(ARRAY, 16L, Buf.direct(pattern(32, 3)))),
+            known("named sub data", Need.GL_45, b -> GLSMBuffers.glNamedBufferSubData(b, 16L, Buf.direct(pattern(32, 3)))),
+            known("sub data past the end", null, b -> GLSMBuffers.glBufferSubData(ARRAY, 48L, Buf.direct(pattern(32, 3)))),
+            known("sub data into storage without flags", Need.BUFFER_STORAGE, b -> {
+                GLSMBuffers.glBufferStorage(ARRAY, data, 0);
+                GLSMBuffers.glBufferSubData(ARRAY, 0L, Buf.direct(pattern(32, 3)));
+            }),
+            known("sub data into dynamic storage", Need.BUFFER_STORAGE, b -> {
+                GLSMBuffers.glBufferStorage(ARRAY, data, GL44.GL_DYNAMIC_STORAGE_BIT);
+                GLSMBuffers.glBufferSubData(ARRAY, 0L, Buf.direct(pattern(32, 3)));
+            }),
+            known("data on storage", Need.BUFFER_STORAGE, b -> {
+                GLSMBuffers.glBufferStorage(ARRAY, data, 0);
+                GLSMBuffers.glBufferData(ARRAY, Buf.direct(pattern(64, 3)), STATIC);
+            }),
+            unknown("data to stream", null, b -> GLSMBuffers.glBufferData(ARRAY, data, GL15.GL_STREAM_DRAW)),
+            unknown("persistent storage", Need.BUFFER_STORAGE, b -> GLSMBuffers.glBufferStorage(ARRAY, data, WRITE | COHERENT)),
+            unknown("a mapping", null, b -> {
+                put(GLSMBuffers.glMapBufferRange(ARRAY, 0L, 64L, WRITE), 0, pattern(64, 3));
+                GLSMBuffers.glUnmapBuffer(ARRAY);
+            }),
+            unknown("a whole mapping", null, b -> {
+                put(GLSMBuffers.glMapBuffer(ARRAY, GL15.GL_WRITE_ONLY), 0, pattern(64, 3));
+                GLSMBuffers.glUnmapBuffer(ARRAY);
+            }),
+            unknown("a copy", null, b -> GLSMBuffers.glCopyBufferSubData(W, ARRAY, 0L, 0L, 32L)),
+            unknown("a clear", Need.GL_43, b -> GLSMBuffers.glClearBufferData(ARRAY, GL30.GL_R32UI, GL30.GL_RED_INTEGER, GL11.GL_UNSIGNED_INT, Buf.words(7))),
+            unknown("a bind as storage", Need.SSBO, b -> GLSMBuffers.glBindBufferBase(SSBO, 0, b)),
+            unknown("data while bound as storage", Need.SSBO, b -> {
+                GLSMBuffers.glBindBufferBase(SSBO, 0, b);
+                GLSMBuffers.glBufferData(ARRAY, data, STATIC);
+            }));
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("changes")
+    void theCopyIsWhatTheBufferHolds(String after, Need need, boolean known, IntConsumer action) {
+        if (need != null) require(need);
+        final int buffer = buf.gen();
+        GLSMBuffers.glBindBuffer(W, withUsage(DYNAMIC, 64, 4));
+        GLSMBuffers.glBindBuffer(ARRAY, buffer);
+        GLSMBuffers.glBufferData(ARRAY, Buf.direct(pattern(64, 1)), STATIC);
+        action.accept(buffer);
+        GlState.takeError();
+        GLSMBuffers.glBindBuffer(ARRAY, buffer);
+        final ByteBuffer held = Buf.unwritten(64);
+        BackendManager.RENDER_BACKEND.getBufferSubData(ARRAY, 0L, held);
+        final ByteBuffer copy = Buf.unwritten(64);
+        assertEquals(known, BufferContents.read(buffer, 0L, copy), "known without asking the driver");
+        if (known) assertArrayEquals(Buf.bytes(held), Buf.bytes(copy));
     }
 
     enum Elements { SHORT, INT, FLOAT, DOUBLE }
@@ -342,6 +414,53 @@ public abstract class BufferSuite extends GlSuite {
 
     private static int parameter(int name) {
         return GLSMBuffers.glGetBufferParameteri(W, name);
+    }
+
+    private static Arguments specified(String how, Need need, int size, IntConsumer specify) {
+        return Arguments.of(how, need, size, specify);
+    }
+
+    static Stream<Arguments> specifications() {
+        final ByteBuffer data = Buf.direct(pattern(80, 3));
+        return Stream.of(
+            specified("data of a size", null, 48, b -> GLSMBuffers.glBufferData(W, 48L, STATIC)),
+            specified("data of size 0", null, 0, b -> GLSMBuffers.glBufferData(W, 0L, STATIC)),
+            specified("data from bytes", null, 80, b -> GLSMBuffers.glBufferData(W, data, STATIC)),
+            specified("data from shorts", null, 78, b -> GLSMBuffers.glBufferData(W, data.asShortBuffer().position(1), STATIC)),
+            specified("data from ints", null, 76, b -> GLSMBuffers.glBufferData(W, data.asIntBuffer().position(1), STATIC)),
+            specified("data from floats", null, 76, b -> GLSMBuffers.glBufferData(W, data.asFloatBuffer().position(1), STATIC)),
+            specified("data from doubles", null, 72, b -> GLSMBuffers.glBufferData(W, data.asDoubleBuffer().position(1), STATIC)),
+            specified("data from longs", null, 72, b -> GLSMBuffers.glBufferData(W, data.asLongBuffer().position(1), STATIC)),
+            specified("data from an int array", null, 12, b -> GLSMBuffers.glBufferData(W, new int[3], STATIC)),
+            specified("data from a float array", null, 12, b -> GLSMBuffers.glBufferData(W, new float[3], STATIC)),
+            specified("data from a short array", null, 6, b -> GLSMBuffers.glBufferData(W, new short[3], STATIC)),
+            specified("data from a double array", null, 24, b -> GLSMBuffers.glBufferData(W, new double[3], STATIC)),
+            specified("data smaller, then larger", null, 80, b -> {
+                GLSMBuffers.glBufferData(W, 16L, STATIC);
+                GLSMBuffers.glBufferData(W, data, STATIC);
+            }),
+            specified("named data of a size", Need.GL_45, 48, b -> GLSMBuffers.glNamedBufferData(b, 48L, STATIC)),
+            specified("named data from bytes", Need.GL_45, 80, b -> GLSMBuffers.glNamedBufferData(b, data, STATIC)),
+            specified("named data from floats", Need.GL_45, 76, b -> GLSMBuffers.glNamedBufferData(b, data.asFloatBuffer().position(1), STATIC)),
+            specified("named data from an int array", Need.GL_45, 12, b -> GLSMBuffers.glNamedBufferData(b, new int[3], STATIC)),
+            specified("storage of a size", Need.BUFFER_STORAGE, 48, b -> GLSMBuffers.glBufferStorage(W, 48L, 0)),
+            specified("storage from bytes", Need.BUFFER_STORAGE, 80, b -> GLSMBuffers.glBufferStorage(W, data, 0)),
+            specified("storage from an int array", Need.BUFFER_STORAGE, 12, b -> GLSMBuffers.glBufferStorage(W, new int[3], 0)));
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("specifications")
+    void aBufferHasTheSizeItWasGivenLast(String how, Need need, int size, IntConsumer specify) {
+        if (need != null) require(need);
+        final int buffer = withUsage(STATIC, SIZE, 1);
+        GLSMBuffers.glBindBuffer(W, buffer);
+        specify.accept(buffer);
+        assertEquals(size, parameter(GL15.GL_BUFFER_SIZE));
+        assertSizeOfTheBackend("the buffer");
+    }
+
+    private static void assertSizeOfTheBackend(String what) {
+        assertEquals(BackendManager.RENDER_BACKEND.getBufferParameteri(W, GL15.GL_BUFFER_SIZE), parameter(GL15.GL_BUFFER_SIZE), "size of " + what);
     }
 
     @Test
@@ -684,6 +803,22 @@ public abstract class BufferSuite extends GlSuite {
         assertEquals(0, GLSMBuffers.glGetBufferParameteri(target, GL15.GL_BUFFER_SIZE));
     }
 
+    private static void assertStorage(int flags, int immutable) {
+        assertEquals(flags, GLSMBuffers.glGetBufferParameteri(W, GL44.GL_BUFFER_STORAGE_FLAGS), "flags");
+        assertEquals(immutable, GLSMBuffers.glGetBufferParameteri(W, GL44.GL_BUFFER_IMMUTABLE_STORAGE), "immutable");
+    }
+
+    @Test
+    void theStorageFlagsOfAMutableBufferAllowEverything() {
+        require(Need.BUFFER_STORAGE);
+        GLSMBuffers.glBindBuffer(W, buf.gen());
+        assertStorage(0, 0);
+        GLSMBuffers.glBufferData(W, 16L, STATIC);
+        assertStorage(GL30.GL_MAP_READ_BIT | GL30.GL_MAP_WRITE_BIT | GL44.GL_DYNAMIC_STORAGE_BIT, 0);
+        GLSMBuffers.glBufferStorage(W, 16L, GL30.GL_MAP_READ_BIT);
+        assertStorage(GL30.GL_MAP_READ_BIT, 1);
+    }
+
     private static final int UNKNOWN = GL11.GL_TEXTURE_2D;
     private static final int NEVER_MADE = 123456;
     private static final Consumer<BufferSuite> MUTABLE = s -> {};
@@ -730,6 +865,14 @@ public abstract class BufferSuite extends GlSuite {
         return () -> GLSMBuffers.glFlushMappedBufferRange(UBO, offset, 4L);
     }
 
+    private static Runnable clear(int internalFormat, int format, int type, long offset, long size) {
+        return () -> GLSMBuffers.glClearBufferSubData(W, internalFormat, offset, size, format, type, null);
+    }
+
+    private static Runnable clearWords(long offset, long size) {
+        return clear(GL30.GL_R32UI, GL30.GL_RED_INTEGER, GL11.GL_UNSIGNED_INT, offset, size);
+    }
+
     static Stream<Arguments> refusedByGlsm() {
         return Stream.of(
             unknown("bind to an unknown target", () -> GLSMBuffers.glBindBuffer(UNKNOWN, 0)),
@@ -741,6 +884,8 @@ public abstract class BufferSuite extends GlSuite {
         final Consumer<BufferSuite> storage = storage(0);
         final Consumer<BufferSuite> withStorage = s -> require(Need.BUFFER_STORAGE);
         final Consumer<BufferSuite> withNames = s -> require(Need.GL_45);
+        final Consumer<BufferSuite> withClears = s -> require(Need.GL_43);
+        final Consumer<BufferSuite> withClearsAndMapped = withClears.andThen(mapped(W, WRITE));
         return Stream.of(
             operation("bind of a name never made", MUTABLE, () -> GLSMBuffers.glBindBuffer(ARRAY, NEVER_MADE)),
             operation("indexed bind of a name never made", MUTABLE, () -> GLSMBuffers.glBindBufferBase(UBO, 0, NEVER_MADE)),
@@ -779,6 +924,17 @@ public abstract class BufferSuite extends GlSuite {
             value("copy past the end of the source", MUTABLE, copy(61, 0, 4)),
             value("copy past the end of the destination", MUTABLE, copy(0, 61, 4)),
             value("copy onto itself", s -> GLSMBuffers.glBindBuffer(W, s.first), copy(0, 8, 16)),
+            value("clear past the end", withClears, clearWords(60, 8)),
+            value("clear from inside an element", withClears, clearWords(2, 4)),
+            value("clear of a part of an element", withClears, clearWords(0, 6)),
+            operation("clear of a mapped range", withClearsAndMapped, clearWords(16, 32)),
+            operation("clear of a whole mapped buffer", withClearsAndMapped, () -> GLSMBuffers.glClearBufferData(W, GL30.GL_R8, GL11.GL_RED, GL11.GL_UNSIGNED_BYTE, null)),
+            Arguments.of("clear in a format that buffer textures lack", GL11.GL_INVALID_ENUM, withClears, clear(GL11.GL_RGB8, GL11.GL_RGB, GL11.GL_UNSIGNED_BYTE, 0, 48)),
+            operation("clear of integers with a color", withClears, clear(GL30.GL_R32UI, GL11.GL_RED, GL11.GL_UNSIGNED_INT, 0, 64)),
+            operation("clear of floats with an integer", withClears, clear(GL30.GL_R32F, GL30.GL_RED_INTEGER, GL11.GL_UNSIGNED_INT, 0, 64)),
+            value("clear with a depth", withClears, clear(GL30.GL_R32F, GL11.GL_DEPTH_COMPONENT, GL11.GL_FLOAT, 0, 64)),
+            value("clear with an integer of type float", withClears, clear(GL30.GL_R32I, GL30.GL_RED_INTEGER, GL11.GL_FLOAT, 0, 64)),
+            value("clear with one channel of a packed type", withClears, clear(GL30.GL_R8, GL11.GL_RED, GL12.GL_UNSIGNED_SHORT_5_6_5, 0, 64)),
             value("map from before the start", MUTABLE, map(-1, 4, WRITE)),
             value("map of a negative length", MUTABLE, map(0, -1, WRITE)),
             operation("map of length 0", MUTABLE, map(0, 0, WRITE)),
@@ -828,7 +984,9 @@ public abstract class BufferSuite extends GlSuite {
         call.run();
         GlState.takeError();
         unmap(first);
+        assertSizeOfTheBackend("first");
         unmap(second);
+        assertSizeOfTheBackend("second");
         assertBytes(pattern(64, 1), first, "first");
         assertBytes(pattern(64, 2), second, "second");
     }

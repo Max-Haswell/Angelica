@@ -50,6 +50,28 @@ public final class GLSMDraws {
     public static long convertReadbackBytes;
     public static long convertRotatedBytes;
 
+    public static boolean leaveOutUnbuiltDraws(boolean leaveOut) {
+        final GLContextState glCtx = ctx();
+        final boolean before = glCtx.leavesOutUnbuiltDraws;
+        glCtx.leavesOutUnbuiltDraws = leaveOut;
+        return before;
+    }
+
+    public static boolean preparesDraws() {
+        return RENDER_BACKEND.preparesDraws();
+    }
+
+    public static void prepareDraw(int mode) {
+        final GLContextState glCtx = ctx();
+        final boolean locked = acquireDrawLock();
+        try {
+            preDraw(glCtx, mode);
+            RENDER_BACKEND.prepareDraw(ConvertedDraws.issuedMode(glCtx, mode));
+        } finally {
+            if (locked) releaseDrawLock();
+        }
+    }
+
     /** The only convention the backend can draw with, or 0 when it honors {@link #glProvokingVertex}. */
     public static int fixedProvokingVertex() {
         return ProvokingVertexEmulation.FIXED_PROVOKING_VERTEX;
@@ -755,7 +777,7 @@ public final class GLSMDraws {
     private static void drawLinesAsQuads(GLContextState glCtx, DirectTessellator lines) {
         if (lines == null) return;
         if (readsBufferObject(glCtx.vaos)) {
-            warnOnce("line-readback", "Wide GL_LINES drawn from a buffer object; widening them reads the buffer back, which waits for the GPU");
+            warnOnce("line-readback", "Wide GL_LINES drawn from a buffer object; widening them reads the buffer back, which can wait for the GPU");
         }
         final int vao = glCtx.boundVAO;
         final int vbo = glCtx.boundVBO;

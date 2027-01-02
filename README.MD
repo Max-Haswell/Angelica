@@ -12,9 +12,9 @@
 ## Что внутри
 
 * **Шейдеры** — обратный порт Iris и его улучшения
-* **Местность (Terrain)** — Celeritas 2.6.4-GTNH с многопоточным построением чанков и сортировкой полупрозрачности
+* **Местность (Terrain)** — Celeritas 2.6.5-GTNH с многопоточным построением чанков и сортировкой полупрозрачности
 * **GL 3.3 core profile** с эмуляцией fixed-function pipeline на Java
-* **Выбор рендерера** — OpenGL или SDL GPU (Vulkan/Metal/Direct3D 12)
+* **Выбор рендерера** — OpenGL, SDL GPU (Vulkan/Metal/Direct3D 12) или нативный Vulkan
 * **Батчинг и инстансинг** для сущностей, плиточных сущностей, предметов, частиц и погоды
 * **Динамический свет**
 * **Кэширование HUD**
@@ -29,6 +29,7 @@
   * Основная цель совместимости — Complementary + Euphoria Patches
   * Sildurs, Seus и другие шейдеры могут работать
 * Рендерер SDL GPU — экспериментальный
+* Рендерер Vulkan — экспериментальный
 * Функции MCPatcher — альфа
 * Кэширование HUD — полустабильно
 
@@ -40,6 +41,17 @@
 * Требуется [LWJGL3ify](https://github.com/GTNewHorizons/lwjgl3ify/releases/) версии 3.0.25+
 * Откатывается к OpenGL, если устройство создать не удалось
 * Vulkan на macOS через KosmicKrisp (macOS 26+, Apple Silicon) или MoltenVK — из необязательного jar-файла `angelica-kosmickrisp` или `angelica-moltenvk`
+
+## Рендерер Vulkan
+
+Необязательный, по умолчанию выключен: выбирается в «Настройки видео > Рендерер».
+
+* Рендерит напрямую через Vulkan, без прослойки SDL GPU
+* Требует jar-файл `angelica-lwjgl-vulkan` в папке mods
+* Требует [LWJGL3ify](https://github.com/GTNewHorizons/lwjgl3ify/releases/) 3.0.37+, и jar должен включать ту же версию LWJGL (3.4.3)
+* На macOS дополнительно нужны KosmicKrisp (macOS 26+, Apple Silicon) или MoltenVK — в комплект не входят: добавьте jar `angelica-kosmickrisp` или `angelica-moltenvk`, либо установите один из них в системе
+* Если запуститься не удалось — пробуется SDL GPU, затем OpenGL
+* Протестирован в основном на Linux/AMD и OSX/M5; ограниченно на Windows 10 с картой AMD
 
 ## Core Profile
 
@@ -59,7 +71,7 @@
 
 # Минимальные версии (если присутствуют)
 
-* [LWJGL3ify](https://github.com/GTNewHorizons/lwjgl3ify/releases/) 1.5.3+ (3.0.25+ для рендерера SDL GPU)
+* [LWJGL3ify](https://github.com/GTNewHorizons/lwjgl3ify/releases/) 1.5.3+ (3.0.25+ для рендерера SDL GPU, 3.0.37+ для рендерера Vulkan)
 * [Hodgepodge](https://github.com/GTNewHorizons/Hodgepodge/releases) 2.4.4+
 * [ArchaicFix](https://www.curseforge.com/minecraft/mc-mods/archaicfix/files/all?page=1&pageSize=20) 0.7.0+
 * [CodeChickenCore](https://github.com/GTNewHorizons/CodeChickenCore/releases) 1.2.0+ — ниже этой версии есть проблемы с потоками
@@ -89,7 +101,7 @@
 # Сборка
 
 * `./gradlew build`, `./gradlew test`
-* Подпроекты: `glsm` (менеджер состояния, эмуляция FFP, бэкенды), `lwjgl3-backend`, `spirv-shader`, `gpu-common`, `sdl-gpu`, `tracy-client`, `moltenvk`, `kosmickrisp`
+* Подпроекты: `glsm` (менеджер состояния, эмуляция FFP, бэкенды), `lwjgl3-backend`, `spirv-shader`, `gpu-common`, `sdl-gpu`, `vulkan`, `lwjgl-vulkan`, `tracy-client`, `moltenvk`, `kosmickrisp`
 * Перед открытием PR прочтите [AI-политику](AI_POLICY.md)
 * Этот форк публикует релизы обычными тегами вида `v1`, `v2`, … (без `.0.0`); пуш тега вида `v<number>` запускает сборку и публикацию релиза с этим номером версии.
 

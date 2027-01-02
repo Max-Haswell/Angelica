@@ -17,7 +17,7 @@ extra["lwjglDebug"] = lwjglDebug
 minecraft   {
     extraRunJvmArguments.add("-Dangelica.debug.testBlocks=true")
     extraRunJvmArguments.add("-Dangelica.tracy=true")
-    extraRunJvmArguments.add("-Dangelica.sdlgpu.enable=true")
+//    extraRunJvmArguments.add("-Dangelica.sdlgpu.enable=true")
     extraRunJvmArguments.add("-Dangelica.unmappedGL=fail")
     extraRunJvmArguments.add("-Dorg.lwjgl.util.Debug=$lwjglDebug")
 
@@ -65,6 +65,13 @@ allprojects {
                 if (ghToken != null) password = ghToken
             }
         }
+    }
+}
+
+allprojects {
+    tasks.withType<Test>().configureEach {
+        jvmArgs("-XX:ErrorFile=build/reports/tests/hs_err_pid%p.log")
+        doFirst { (this as Test).workingDir.resolve("build/reports/tests").mkdirs() }
     }
 }
 
@@ -220,7 +227,7 @@ tasks.test {
     classpath = archScanAsm + classpath
     javaAgent(glsmMutableStaticsAgent)
     jvmArgs("-Dceleritas.lwjglService=org.taumc.celeritas.lwjgl.HeadlessTestLWJGLService")
-    dependsOn(":glsm:classes", ":lwjgl3-backend:classes", ":spirv-shader:classes", ":gpu-common:classes", ":sdl-gpu:classes")
+    dependsOn(":glsm:classes", ":lwjgl3-backend:classes", ":spirv-shader:classes", ":gpu-common:classes", ":sdl-gpu:classes", ":vulkan:classes")
 }
 
 val downgradeRootMainClasses = tasks.named<DowngradeFiles>("downgradeMainClasses")

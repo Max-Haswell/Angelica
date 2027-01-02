@@ -25,11 +25,11 @@ import org.lwjgl.opengl.GL12;
 import org.lwjgl.opengl.GL13;
 import org.lwjgl.opengl.GL14;
 import org.lwjgl.opengl.GL15;
+import org.lwjgl.opengl.GL21;
 import org.lwjgl.opengl.GL30;
 import org.lwjgl.opengl.GL31;
 import org.lwjgl.opengl.GL32;
 import org.lwjgl.opengl.GL33;
-import org.lwjgl.opengl.GL40;
 import org.lwjgl.opengl.GL44;
 import org.lwjgl.opengl.GL43;
 import java.nio.Buffer;
@@ -787,7 +787,7 @@ public final class GLSMTextures {
         return true;
     }
 
-    private static boolean acceptTexParameter(int target, int pname, int param) {
+    public static boolean acceptTexParameter(int target, int pname, int param) {
         if (isValidTexParameter(target, pname, param)) return true;
         recordError(GL11.GL_INVALID_ENUM);
         return false;
@@ -1147,7 +1147,7 @@ public final class GLSMTextures {
         cacheTexBuffer(target, internalformat, buffer);
     }
     private static void cacheTexBuffer(int target, int internalFormat, int buffer) {
-        ProvokingVertexEmulation.onGpuWritable(buffer);
+        GLSMBuffers.gpuWritable(buffer);
         final int texture = target == GL31.GL_TEXTURE_BUFFER ? getBoundBufferTexture() : 0;
         if (texture != 0) TextureInfoCache.INSTANCE.onTexBuffer(texture, internalFormat, buffer);
     }
@@ -1659,11 +1659,7 @@ public final class GLSMTextures {
         if (GLSMTextureLifetime.isDeferredDelete(texture)) return;
         final int format = TextureInfoCache.INSTANCE.getInfo(texture).getInternalFormat();
         if (!isImageFormat(format)) return;
-        final boolean layered = switch (GLSMTextureLifetime.targetOf(texture)) {
-            case GL30.GL_TEXTURE_1D_ARRAY, GL30.GL_TEXTURE_2D_ARRAY, GL12.GL_TEXTURE_3D, GL13.GL_TEXTURE_CUBE_MAP, GL40.GL_TEXTURE_CUBE_MAP_ARRAY, GL32.GL_TEXTURE_2D_MULTISAMPLE_ARRAY -> true;
-            default -> false;
-        };
-        glBindImageTexture(unit, texture, 0, layered, 0, GL15.GL_READ_WRITE, format);
+        glBindImageTexture(unit, texture, 0, TextureTargets.isLayered(GLSMTextureLifetime.targetOf(texture)), 0, GL15.GL_READ_WRITE, format);
     }
 
     public static boolean isImageFormat(int format) {
@@ -1691,7 +1687,7 @@ public final class GLSMTextures {
     public static void glGetTexImage(int target, int level, int format, int type, long pixels) {
         rejectExitCapture();
         RENDER_BACKEND.getTexImage(target, level, format, type, pixels);
-        if (ProvokingVertexEmulation.ENABLED) ProvokingVertexEmulation.onWrite(ctx().boundPixelPackBuffer);
+        GLSMBuffers.wrote(GL21.GL_PIXEL_PACK_BUFFER);
     }
 
     public static IntegerStateStack getActiveTextureUnitStack() {

@@ -5,6 +5,7 @@ import com.gtnewhorizons.angelica.glsm.backend.ScreenCapture;
 import com.gtnewhorizons.angelica.glsm.stacks.DrawBuffersStack;
 import com.gtnewhorizons.angelica.glsm.states.FramebufferState;
 import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GL21;
 import org.lwjgl.opengl.GL30;
 import java.nio.ByteBuffer;
 import java.nio.FloatBuffer;
@@ -48,12 +49,17 @@ public final class GLSMFramebuffer {
         defaults.readBuffer = DEFAULT_DRAW_BUFFER;
     }
 
+    public static void markRedrawnEachFrame(int framebuffer) {
+        framebufferState(ctx(), framebuffer).redrawnEachFrame = true;
+    }
+
     static FramebufferState framebufferState(GLContextState glCtx, int framebuffer) {
         if (framebuffer == 0) return glCtx.defaultFramebufferState;
         FramebufferState state = glCtx.framebufferStates.get(framebuffer);
         if (state == null) {
             state = new FramebufferState(GL30.GL_COLOR_ATTACHMENT0, GL30.GL_COLOR_ATTACHMENT0);
-            glCtx.framebufferStates.put(framebuffer, state);
+            final FramebufferState other = glCtx.framebufferStates.putIfAbsent(framebuffer, state);
+            if (other != null) return other;
         }
         return state;
     }
@@ -681,6 +687,11 @@ public final class GLSMFramebuffer {
         RENDER_BACKEND.framebufferRenderbuffer(target, attachment, renderbuffertarget, renderbuffer);
     }
 
+    public static boolean tryShowTexture(int texture) {
+        rejectExitCapture();
+        return !DisplayListManager.isRecording() && RENDER_BACKEND.tryShowTexture(texture);
+    }
+
     public static void glBlitFramebuffer(int srcX0, int srcY0, int srcX1, int srcY1, int dstX0, int dstY0, int dstX1, int dstY1, int mask, int filter) {
         if (DepthEcho.replaying() && !DisplayListManager.isRecording()) return;
         rejectExitCapture();
@@ -693,7 +704,7 @@ public final class GLSMFramebuffer {
     public static void glReadPixels(int x, int y, int width, int height, int format, int type, long pixels) {
         rejectExitCapture();
         RENDER_BACKEND.readPixels(x, y, width, height, format, GLSMTextures.remapPixelTypeForGLES(format, type), pixels);
-        if (ProvokingVertexEmulation.ENABLED) ProvokingVertexEmulation.onWrite(ctx().boundPixelPackBuffer);
+        GLSMBuffers.wrote(GL21.GL_PIXEL_PACK_BUFFER);
     }
 
     public static ScreenCapture createScreenCapture(int width, int height) {

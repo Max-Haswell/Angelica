@@ -1,12 +1,14 @@
 package net.coderbot.iris.pipeline;
 
 import com.gtnewhorizons.angelica.glsm.GLSMTextures;
+import com.gtnewhorizons.angelica.glsm.RenderSystem;
 import com.gtnewhorizons.angelica.glsm.profiling.Tracy;
 import com.gtnewhorizons.angelica.rendering.celeritas.api.IrisShaderProviderHolder;
 import lombok.Getter;
 import net.coderbot.iris.Iris;
 import net.coderbot.iris.block_rendering.BlockRenderingSettings;
 import net.coderbot.iris.celeritas.IrisCeleritasShaderProvider;
+import net.coderbot.iris.gl.program.RetainedPrograms;
 import net.coderbot.iris.uniforms.SystemTimeUniforms;
 import org.jetbrains.annotations.Nullable;
 import org.lwjgl.opengl.GL11;
@@ -70,7 +72,9 @@ public class PipelineManager {
 			if (IrisShaderProviderHolder.getProvider() instanceof IrisCeleritasShaderProvider terrain) {
 				terrain.prepareTerrainPrograms(pipeline.getCeleritasTerrainPipeline());
 			}
+			if (Iris.getCurrentPack().isPresent()) RetainedPrograms.afterPipelineBuilt();
 			BlockRenderingSettings.INSTANCE.reloadRendererIfRequired();
+			RenderSystem.onShaderPackReloaded(pipeline instanceof DeferredWorldRenderingPipeline ? Iris.getCurrentPackName() : "");
 			if (Tracy.ENABLED) {
 				shaderSection = Tracy.sectionEnter(Tracy.SECTION_SHADERS, "shaders " + Iris.getCurrentPackName() + " / " + currentDimension);
 			}
@@ -110,6 +114,9 @@ public class PipelineManager {
 			resetTextureState();
 			pipeline.destroy();
 		});
+		if (IrisShaderProviderHolder.getProvider() instanceof IrisCeleritasShaderProvider terrain) {
+			terrain.deleteShaders();
+		}
 
 		pipelinesPerDimension.clear();
 		pipeline = null;
@@ -117,6 +124,7 @@ public class PipelineManager {
 		pendingDimension = null;
 		pendingDimensionFrames = 0;
 		versionCounterForSodiumShaderReload++;
+		RenderSystem.onShaderPackReloaded("");
 	}
 
 	public void discardPipeline(WorldRenderingPipeline unused) {

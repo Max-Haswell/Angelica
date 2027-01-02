@@ -311,11 +311,15 @@ public class ShadowRenderTargets {
 
 	public GlFramebuffer createShadowFramebuffer(ImmutableSet<Integer> stageWritesToAlt, int[] drawBuffers) {
 		if (drawBuffers.length == 0) {
-			return createEmptyFramebuffer();
+			final GlFramebuffer empty = createEmptyFramebuffer();
+			empty.markRedrawnEachFrame();
+			return empty;
 		}
 
 		ImmutableSet<Integer> stageWritesToMain = invert(stageWritesToAlt, drawBuffers);
-		return withDepthAttachment(createColorFramebuffer(stageWritesToMain, drawBuffers), mainDepth.getTextureId());
+		final GlFramebuffer framebuffer = withDepthAttachment(createColorFramebuffer(stageWritesToMain, drawBuffers), mainDepth.getTextureId());
+		framebuffer.markRedrawnEachFrame();
+		return framebuffer;
 	}
 
 	private GlFramebuffer createFullFramebuffer(boolean clearsAlt, int[] drawBuffers) {

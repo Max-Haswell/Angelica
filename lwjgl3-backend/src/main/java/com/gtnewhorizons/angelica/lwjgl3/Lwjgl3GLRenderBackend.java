@@ -10,6 +10,8 @@ import com.gtnewhorizons.angelica.glsm.GLScreenCapture;
 import com.gtnewhorizons.angelica.glsm.backend.RenderBackend;
 import com.gtnewhorizons.angelica.glsm.backend.ScreenCapture;
 import com.gtnewhorizons.angelica.glsm.backend.VSyncMode;
+import com.gtnewhorizons.angelica.glsm.backend.WindowOutput;
+import com.gtnewhorizons.angelica.glsm.loading.Lwjgl3ifyVersion;
 import com.gtnewhorizons.angelica.glsm.texture.ProxyTexture;
 import com.gtnewhorizons.angelica.glsm.texture.TextureInfoCache;
 import org.jetbrains.annotations.Nullable;
@@ -20,6 +22,7 @@ import org.lwjglx.Lwjgl3ifyEventLoop;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.lwjgl.opengl.ARBClearTexture;
+import org.lwjgl.opengl.ARBParallelShaderCompile;
 import org.lwjgl.opengl.ATIMeminfo;
 import org.lwjgl.opengl.EXTDirectStateAccess;
 import org.lwjgl.opengl.GL;
@@ -46,6 +49,7 @@ import org.lwjgl.opengl.EXTPolygonOffsetClamp;
 import org.lwjgl.opengl.EXTShaderImageLoadStore;
 import org.lwjgl.opengl.GLCapabilities;
 import org.lwjgl.opengl.GLDebugMessageCallback;
+import org.lwjgl.opengl.KHRParallelShaderCompile;
 import org.lwjgl.opengl.NVXGPUMemoryInfo;
 import org.lwjgl.sdl.SDL_DisplayMode;
 import org.lwjgl.sdl.SDLError;
@@ -175,6 +179,16 @@ public final class Lwjgl3GLRenderBackend extends RenderBackend {
         } catch (IllegalStateException e) {
             return false;
         }
+    }
+
+    @Override
+    public long extraWindowFlags() {
+        return Lwjgl3ifyVersion.hasSdlWindow() ? SDLVideo.SDL_WINDOW_OPENGL : NO_EXTRA_WINDOWS;
+    }
+
+    @Override
+    public WindowOutput openExtraWindow(long sdlWindow) {
+        return new OpenGlWindowOutput(sdlWindow, Display.sdlHiddenWindow, Display.sdlCloneableGlContext);
     }
 
     @Override
@@ -979,6 +993,19 @@ public final class Lwjgl3GLRenderBackend extends RenderBackend {
     @Override
     public void linkProgram(int program) {
         GL20C.glLinkProgram(program);
+    }
+
+    @Override
+    public boolean useCompilerThreads(int count) {
+        if (RenderSystem.isGLES()) return false;
+        if (caps.GL_KHR_parallel_shader_compile) {
+            KHRParallelShaderCompile.glMaxShaderCompilerThreadsKHR(count);
+        } else if (caps.GL_ARB_parallel_shader_compile) {
+            ARBParallelShaderCompile.glMaxShaderCompilerThreadsARB(count);
+        } else {
+            return false;
+        }
+        return true;
     }
 
     @Override
