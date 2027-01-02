@@ -103,6 +103,8 @@ public final class AngelicaTesrMeshCache {
         long lastUsedMs;
     }
 
+    private boolean warnedFailedCapture;
+
     private static final Tracy.ZoneId Z_TESR_CAPTURE = Tracy.zoneId("tesrCapture", Tracy.COLOR_CLIENT);
 
     AngelicaTesrMeshCache(MeshBackend backend, LongSupplier clock) {
@@ -172,8 +174,29 @@ public final class AngelicaTesrMeshCache {
             retireBuckets(entry);
         }
         final CaptureSink sink = new CaptureSink(entry);
-        builder.angelica$build(sink);
-        sink.close();
+        boolean completed = false;
+        try {
+            builder.angelica$build(sink);
+            sink.close();
+            completed = true;
+        } finally {
+            // The builder is mod-supplied code and may throw. A throwing builder must
+            // neither leak the open backend capture (TessellatorManager would stay in
+            // capturing mode and corrupt every later capture) nor leave partial buckets
+            // behind that a later replay would treat as the cached mesh.
+            if (!completed) {
+                try {
+                    sink.close();
+                } catch (RuntimeException cleanupFailure) {
+                    LOG.debug("Failed to close a mesh capture left open by a throwing builder", cleanupFailure);
+                }
+                retireBuckets(entry);
+                if (!warnedFailedCapture) {
+                    warnedFailedCapture = true;
+                    LOG.warn("TESR mesh capture failed for {}; its mesh is rebuilt on the next frame", key.getClass().getName());
+                }
+            }
+        }
         if (entry.buckets.isEmpty() && sink.openedAnyBucket && !warnedEmptyCapture) {
             warnedEmptyCapture = true;
             LOG.debug("Capture produced 0 vertices across all buckets for {}", key.getClass().getName());
@@ -289,10 +312,15 @@ public final class AngelicaTesrMeshCache {
 
         @Override
         public TemplateBuffer endCaptureToTemplate() {
-            final TemplateBuffer template = TemplateCapture.toTemplate(direct);
-            TessellatorManager.stopCapturingDirect();
-            direct = null;
-            return template;
+            final DirectTessellator capturing = direct;
+            try {
+                return TemplateCapture.toTemplate(capturing);
+            } finally {
+                // Stop the capture even when building the template throws, so
+                // TessellatorManager never stays in capturing mode.
+                TessellatorManager.stopCapturingDirect();
+                direct = null;
+            }
         }
     }
 }
