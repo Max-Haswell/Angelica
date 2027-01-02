@@ -38,7 +38,13 @@ public final class AwaitingDescriptor {
     public static boolean defersUpdate(TileEntity te) {
         final AwaitingDescriptorTE tile = (AwaitingDescriptorTE) te;
         final int waiting = tile.angelica$getDescriptorWaitTicks();
-        if (waiting <= 0) return false;
+        if (waiting <= 0) {
+            // The wait expired without a description packet: clear the flag so a
+            // late (or periodic) S35 for this tile is no longer treated as the
+            // first descriptor and does not trigger redundant block remeshes.
+            tile.angelica$setAwaitingDescriptor(false);
+            return false;
+        }
 
         tile.angelica$setDescriptorWaitTicks(waiting - 1);
         if (waiting == 1) stopWaitingOn(te.getClass());

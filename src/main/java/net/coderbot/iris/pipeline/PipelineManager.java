@@ -43,24 +43,33 @@ public class PipelineManager {
 		// the dimension is flip-flopping, keep the per-dimension cache and just switch
 		// pipelines below; a genuine dimension change reaches two consecutive frames
 		// and destroys the cached pipelines as before, one frame later.
-		if (lastPreparedDimension != null && !lastPreparedDimension.equals(currentDimension)) {
-			if (currentDimension.equals(pendingDimension)) {
-				pendingDimensionFrames++;
-			} else {
-				pendingDimension = currentDimension;
-				pendingDimensionFrames = 1;
-			}
-			if (pendingDimensionFrames >= 2) {
-				Iris.logger.info("Dimension changed from '{}' to '{}', reloading pipeline", lastPreparedDimension, currentDimension);
-				pendingDimension = null;
-				pendingDimensionFrames = 0;
-				destroyPipeline();
-			}
+		//
+		// The counter below tracks consecutive frames of the same candidate dimension
+		// regardless of lastPreparedDimension, and lastPreparedDimension is held on
+		// the first (unconfirmed) frame of a candidate change: overwriting it there
+		// would make the second stable frame look like a no-op and the teardown
+		// would never fire, leaking the cached pipelines of every visited dimension.
+		if (currentDimension.equals(pendingDimension)) {
+			pendingDimensionFrames++;
 		} else {
+			pendingDimension = currentDimension;
+			pendingDimensionFrames = 1;
+		}
+		final boolean settledChange = pendingDimensionFrames >= 2
+			&& lastPreparedDimension != null
+			&& !lastPreparedDimension.equals(currentDimension);
+		if (settledChange) {
+			Iris.logger.info("Dimension changed from '{}' to '{}', reloading pipeline", lastPreparedDimension, currentDimension);
 			pendingDimension = null;
 			pendingDimensionFrames = 0;
+			destroyPipeline();
 		}
-		lastPreparedDimension = currentDimension;
+		final boolean firstFrameOfCandidateChange = pendingDimensionFrames == 1
+			&& lastPreparedDimension != null
+			&& !lastPreparedDimension.equals(currentDimension);
+		if (!firstFrameOfCandidateChange) {
+			lastPreparedDimension = currentDimension;
+		}
 
 		if (!pipelinesPerDimension.containsKey(currentDimension)) {
 			SystemTimeUniforms.COUNTER.reset();
