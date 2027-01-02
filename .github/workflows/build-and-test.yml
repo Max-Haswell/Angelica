@@ -13,7 +13,10 @@ jobs:
   # from this fork fails at startup on workflow_dispatch runs, which blocked
   # verifying feature branches here.
   build-and-test:
-    runs-on: ubuntu-24.04
+    # ubuntu-26.04, как в reusable-workflow GTNH, по которому собирается upstream:
+    # на ubuntu-24.04 старая Mesa (llvmpipe 24.0) не компилирует новые шейдерные
+    # тесты 2.2.62/2.3.0 ('highp' precision, undeclared identifier).
+    runs-on: ubuntu-26.04
     timeout-minutes: 45
     env:
       GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
