@@ -68,6 +68,11 @@ class PipelineManagerPackHookTest {
         manager.preparePipeline("Overworld");
         assertEquals(List.of("create Overworld", "[pack]"), events);
         events.clear();
+        // В форке смена измерения применяется только когда она устоялась два кадра
+        // подряд (дебаунс против #1870): первый кадр просто переключается на кэш
+        // измерений без teardown, второй — уничтожает кэшированные пайплайны.
+        manager.preparePipeline("Nether");
+        events.clear();
         manager.preparePipeline("Nether");
         assertEquals(List.of("[]", "create Nether", "[pack]"), events);
         events.clear();
