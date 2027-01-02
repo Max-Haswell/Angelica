@@ -2,9 +2,13 @@ package net.coderbot.iris.gl.program;
 
 import com.gtnewhorizons.angelica.glsm.GLSMPrograms;
 import com.gtnewhorizons.angelica.glsm.GLCoreTest;
+import com.gtnewhorizons.angelica.glsm.testutil.Reflect;
 import org.junit.jupiter.api.Test;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL20;
+
+import java.util.ArrayDeque;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.fail;
 
@@ -16,18 +20,26 @@ import static org.junit.jupiter.api.Assertions.fail;
 @GLCoreTest
 class GLDeleteDiagnosticTest {
 
+    private static final String VERTEX = "#version 330 core\nout vec2 uv;\nvoid main() { uv = vec2(0.5); gl_Position = vec4(0.0); }";
+    private static final String FRAGMENT = "#version 330 core\nin vec2 uv;\nout vec4 color;\nvoid main() { color = vec4(uv, 0.0, 1.0); }";
+
     @Test
     void reportGlDeleteBehavior() {
-        final int p = GLSMPrograms.glCreateProgram();
-        final boolean isBefore = GLSMPrograms.glIsProgram(p);
-        GLSMPrograms.glDeleteProgram(p);
-        final boolean isAfter = GLSMPrograms.glIsProgram(p);
-        final int current = GL11.glGetInteger(GL20.GL_CURRENT_PROGRAM);
-        final String vendor = GL11.glGetString(GL11.GL_VENDOR);
-        final String renderer = GL11.glGetString(GL11.GL_RENDERER);
-        final String version = GL11.glGetString(GL11.GL_VERSION);
-        final String backend = com.gtnewhorizons.angelica.glsm.backend.BackendManager.RENDER_BACKEND.getClass().getName();
-        fail("DIAG isBefore=" + isBefore + " isAfter=" + isAfter + " current=" + current
-            + " backend=" + backend + " vendor=" + vendor + " renderer=" + renderer + " gl=" + version);
+        final int currentBefore = GL11.glGetInteger(GL20.GL_CURRENT_PROGRAM);
+
+        final boolean requestedOk = ProgramRequests.request("pass", VERTEX, null, null, null, FRAGMENT);
+        final Map<?, ArrayDeque<?>> pending = Reflect.getStatic(ProgramRequests.class, "pending");
+        final int pendingSize = pending.size();
+        int requested = -1;
+        if (pendingSize == 1) {
+            requested = (Integer) Reflect.get(pending.values().iterator().next().getFirst(), "program");
+        }
+        final boolean isBefore = GLSMPrograms.glIsProgram(requested);
+        ProgramRequests.discardLeftovers();
+        final boolean isAfter = GLSMPrograms.glIsProgram(requested);
+        final int currentAfter = GL11.glGetInteger(GL20.GL_CURRENT_PROGRAM);
+
+        fail("DIAG currentBefore=" + currentBefore + " requestedOk=" + requestedOk + " requested=" + requested
+            + " isBefore=" + isBefore + " isAfter=" + isAfter + " currentAfter=" + currentAfter);
     }
 }
