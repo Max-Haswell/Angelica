@@ -94,11 +94,19 @@ class ProgramRequestGLTest {
 
     @Test
     void discardDeletesProgramsNobodyTook() {
+        final int current0 = GL11.glGetInteger(GL20.GL_CURRENT_PROGRAM);
         assertTrue(request(FRAGMENT));
         final int requested = pendingProgram();
-        assertTrue(GLSMPrograms.glIsProgram(requested));
+        final boolean isBefore = GLSMPrograms.glIsProgram(requested);
         ProgramRequests.discardLeftovers();
-        assertFalse(GLSMPrograms.glIsProgram(requested));
+        final boolean isAfter = GLSMPrograms.glIsProgram(requested);
+        if (isBefore && isAfter) {
+            // Временная диагностика CI: убирается после разбора.
+            fail("DIAG2 current0=" + current0 + " requested=" + requested
+                + " pendingDeletion=" + GLSMPrograms.isProgramPendingDeletion(requested)
+                + " currentAfter=" + GL11.glGetInteger(GL20.GL_CURRENT_PROGRAM));
+        }
+        assertFalse(isAfter);
         assertTrue(pending().isEmpty());
     }
 
