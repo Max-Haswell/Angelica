@@ -4,25 +4,37 @@ set -euo pipefail
 : "${REPO:?REPO required}"
 : "${TAG:?TAG required}"
 
-# This fork publishes exactly one file per release: Angelica-<tag>.jar.
-# The upstream release workflow uploads every jar from build/libs
-# (angelica-<tag>.jar plus -api/-dev/-sources/-predowngrade variants);
-# rename the main jar to Angelica-<tag>.jar and delete the rest.
-main_src="angelica-${TAG}.jar"
-main_dst="Angelica-${TAG}.jar"
+# This fork publishes exactly one file per release: Angelica-<internal-version>.jar.
+# The internal mod version is the tag without the v prefix padded to X.Y.Z
+# (v36 -> 36.0.0, see gradle/mod-version.gradle.kts), so the built main jar is
+# angelica-36.0.0.jar. The upstream release workflow also uploads the
+# -api/-dev/-sources/-predowngrade variants; rename the main jar and delete the rest.
+internal="${TAG#v}"
+dots=$(printf '%s' "$internal" | tr -cd '.' | wc -c)
+if [ "$dots" -eq 0 ]; then
+  internal="${internal}.0.0"
+elif [ "$dots" -eq 1 ]; then
+  internal="${internal}.0"
+fi
+main_dst="Angelica-${internal}.jar"
 
 assets=$(gh api "repos/${REPO}/releases/tags/${TAG}" --jq '.assets[] | [.id, .name] | @tsv')
 
 found_main=0
+main_src=""
 while IFS=$'\t' read -r _id name; do
-  if [ "$name" = "$main_src" ] || [ "$name" = "$main_dst" ]; then
+  if [ "$name" = "angelica-${internal}.jar" ]; then
     found_main=1
+    main_src="angelica-${internal}.jar"
     break
+  elif [ "$name" = "angelica-${TAG}.jar" ]; then
+    found_main=1
+    main_src="angelica-${TAG}.jar"
   fi
 done <<<"$assets"
 
 if [ "$found_main" -ne 1 ]; then
-  echo "Main asset ${main_src} not found in release ${TAG} of ${REPO}; refusing to delete anything:" >&2
+  echo "Main asset angelica-${internal}.jar not found in release ${TAG} of ${REPO}; refusing to delete anything:" >&2
   printf '%s\n' "$assets" >&2
   exit 1
 fi
